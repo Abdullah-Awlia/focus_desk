@@ -1,0 +1,634 @@
+/* =========================================================
+   GOOGLE TASKS CLONE COMPONENT STYLING
+========================================================= */
+
+.google-tasks-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.gtasks-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.gtasks-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-heading);
+}
+
+.gtasks-title-group h3 {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.gtasks-tabs {
+    display: inline-flex;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+}
+
+.gtasks-tab {
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 160ms ease;
+}
+
+.gtasks-tab.active {
+    background: var(--bg-card);
+    color: var(--text-heading);
+    box-shadow: var(--shadow-xs);
+}
+
+/* Add Form */
+.gtasks-add-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+}
+
+.gtasks-input-wrapper {
+    display: flex;
+    align-items: center;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 6px 12px;
+    gap: 8px;
+    transition: border-color 160ms ease;
+}
+
+.gtasks-input-wrapper:focus-within {
+    border-color: var(--accent-primary, var(--text-heading));
+    background: var(--bg-card);
+}
+
+.gtasks-main-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-heading);
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+}
+
+.gtasks-quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.gtasks-icon-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 150ms ease;
+}
+
+.gtasks-icon-btn:hover,
+.gtasks-icon-btn.active {
+    background: var(--bg-card);
+    color: var(--text-heading);
+}
+
+.gtasks-options-popup {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    z-index: 50;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    box-shadow: var(--shadow-lg);
+    width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: fadeIn 160ms ease both;
+}
+
+.gtasks-option-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.gtasks-repeat-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gtasks-repeat-pill {
+    padding: 6px 10px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-body);
+    cursor: pointer;
+    transition: all 140ms ease;
+}
+
+.gtasks-repeat-pill:hover,
+.gtasks-repeat-pill.active {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+}
+
+.gtasks-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Tasks List */
+.gtasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+
+.gtasks-empty {
+    padding: 32px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+}
+
+.gtasks-item-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 160ms ease;
+}
+
+.gtasks-item-card:hover {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+}
+
+.gtasks-item-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.gtasks-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.gtasks-checkbox {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.gtasks-item-card.done .gtasks-checkbox {
+    background: var(--text-heading);
+    border-color: var(--text-heading);
+    color: var(--text-inverse);
+}
+
+.gtasks-text {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--text-heading);
+}
+
+.gtasks-text.completed {
+    text-decoration: line-other;
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+
+.gtasks-item-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.gtasks-badge-repeat,
+.gtasks-badge-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.gtasks-expand-btn,
+.gtasks-delete-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gtasks-expand-btn:hover,
+.gtasks-delete-btn:hover {
+    color: var(--text-heading);
+}
+
+.gtasks-delete-btn:hover {
+    color: #dc2626;
+}
+
+/* Subtasks */
+.gtasks-subtasks-section {
+    padding-left: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px dashed var(--border-light);
+    padding-top: 8px;
+}
+
+.gtasks-subtasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gtasks-subtask-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.gtasks-sub-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: var(--bg-card);
+}
+
+.gtasks-subtask-row .gtasks-sub-check {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+}
+
+.gtasks-sub-text {
+    flex: 1;
+    color: var(--text-body);
+    font-weight: 550;
+}
+
+.gtasks-sub-text.done {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.gtasks-sub-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-subtle);
+    cursor: pointer;
+}
+
+.gtasks-sub-delete:hover {
+    color: #dc2626;
+}
+
+.gtasks-add-sub-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.gtasks-sub-input {
+    flex: 1;
+    padding: 5px 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 11.5px;
+    color: var(--text-heading);
+    outline: none;
+}
+
+.gtasks-sub-add-btn {
+    padding: 5px 10px;
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =========================================================
+   GOOGLE TASKS MANAGER — CATEGORY TRIGGER & POPUP FIXES
+========================================================= */
+
+.gtasks-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 6px 10px;
+}
+
+.gtasks-category-dropdown-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.gtasks-category-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    font-size: 11.5px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
+}
+
+.gtasks-category-trigger-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-color);
+}
+
+.category-popup-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 100;
+    width: 220px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+    padding: 12px;
+}
+
+.gtasks-new-cat-btn {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
+.gtasks-new-cat-btn:hover {
+    background: var(--bg-hover);
+}
+
+/* =========================================================
+   FIX FOR DAILY ROUTINE INPUT FIELD
+========================================================= */
+
+.gtasks-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    transition: all 180ms ease;
+}
+
+.gtasks-input-wrapper:focus-within {
+    background: var(--bg-card);
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.gtasks-main-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--text-heading);
+    font-size: 13px;
+    font-weight: 650;
+    padding: 0;
+    padding-left: 6px;
+    border-radius: 6px;
+}
+
+.gtasks-main-input::placeholder {
+    color: var(--text-muted);
+}
+
+/* =========================================================
+   CATEGORY POPUP MENU & TRIGGER DARK MODE FIXES
+   ========================================================= */
+
+.gtasks-category-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--text-heading);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--bg-card);
+    font-size: 11.5px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: all 150ms ease;
+    white-space: nowrap;
+}
+
+.gtasks-category-trigger-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+}
+
+.category-popup-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    z-index: 200;
+    width: 230px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: fadeIn 160ms ease both;
+}
+
+.category-popup-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-body);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: all 140ms ease;
+    width: 100%;
+}
+
+.category-popup-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+}
+
+/* =========================================================
+   GTASKS REPEAT PILLS — DARK MODE FIX
+========================================================= */
+
+.gtasks-repeat-pill {
+    background: var(--bg-card);
+    color: var(--text-body);
+    border: 1px solid var(--border-color);
+    padding: 5px 12px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 140ms ease;
+}
+
+.gtasks-repeat-pill:hover {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .gtasks-repeat-pill {
+    background: var(--bg-card) !important;
+    color: var(--text-body) !important;
+    border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .gtasks-repeat-pill:hover {
+    background: var(--bg-hover) !important;
+    color: var(--text-heading) !important;
+    border-color: var(--border-strong) !important;
+}
+
+/* =========================================================
+   GOOGLE TASKS CATEGORY TRIGGER BUTTONS — DARK MODE FIX
+========================================================= */
+
+[data-theme="dark"] .gtasks-category-trigger-btn,
+[data-theme="dark"] .task-category-trigger,
+[data-theme="dark"] .category-selector-btn {
+    background-color: var(--bg-card) !important;
+    color: var(--text-heading) !important;
+    border: 1px solid var(--border-color) !important;
+}
+
+[data-theme="dark"] .gtasks-category-trigger-btn:hover,
+[data-theme="dark"] .task-category-trigger:hover,
+[data-theme="dark"] .category-selector-btn:hover {
+    background-color: var(--bg-hover) !important;
+    color: var(--text-heading) !important;
+    border-color: var(--border-strong) !important;
+}
+
+/* Ensure the dropdown chevron / icon inside the trigger button adapts cleanly */
+[data-theme="dark"] .gtasks-category-trigger-btn svg,
+[data-theme="dark"] .task-category-trigger svg {
+    color: var(--text-muted) !important;
+}

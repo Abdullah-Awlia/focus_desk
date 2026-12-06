@@ -1,0 +1,591 @@
+/* =========================================================
+   FOCUSDESK — SYMMETRIC DUAL FAB DOCK (HOVER + REFRESH REVEAL)
+========================================================= */
+
+.fab-dock-container {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.fab-pill-btn {
+    height: 54px;
+    min-width: 54px;
+    max-width: 54px;
+    padding: 0 16px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+
+    overflow: hidden;
+    white-space: nowrap;
+
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    box-shadow:
+        0 8px 24px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(15, 23, 42, 0.06);
+
+    transition:
+        max-width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        padding 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        gap 340ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 240ms ease;
+}
+
+/* Top Button: Create Daily Task (Sleek Surface Pill) */
+.fab-pill-btn.fab-secondary {
+    background: var(--bg-card, #ffffff);
+    color: var(--text-heading, #111318);
+    border: 1px solid var(--border-color, #e5e7eb);
+}
+
+/* Bottom Button: Create Task (Primary Contrast Pill) */
+.fab-pill-btn.fab-primary {
+    background: var(--text-heading, #111318);
+    color: var(--text-inverse, #ffffff);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Reveal Name on Hover OR on Page Refresh */
+.fab-pill-btn:hover,
+.fab-pill-btn.intro-reveal {
+    max-width: 240px;
+    padding: 0 20px 0 18px;
+    gap: 10px;
+    transform: translateY(-2px);
+    box-shadow:
+        0 12px 28px rgba(15, 23, 42, 0.18),
+        0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.fab-pill-btn:active {
+    transform: scale(0.96);
+}
+
+.fab-pill-btn:focus-visible {
+    outline: 3px solid var(--accent-border, #a5b4fc);
+    outline-offset: 4px;
+}
+
+.fab-pill-label {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    transform: translateX(8px);
+    transition:
+        opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        max-width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fab-pill-btn:hover .fab-pill-label,
+.fab-pill-btn.intro-reveal .fab-pill-label {
+    opacity: 1;
+    max-width: 165px;
+    transform: translateX(0);
+}
+
+.fab-icon-wrap {
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fab-pill-btn.active .fab-icon-wrap {
+    transform: rotate(135deg);
+}
+
+/* =========================================
+   MODAL CARD & FORM STYLES
+========================================= */
+
+.fab-modal-card {
+    position: relative;
+    width: min(440px, 100%);
+    max-height: min(720px, calc(100dvh - 40px));
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--bg-card, #ffffff);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg, 16px);
+    box-shadow:
+        0 24px 64px rgba(15, 23, 42, 0.16),
+        0 5px 16px rgba(15, 23, 42, 0.05);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+    animation: modalPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fab-modal-card::-webkit-scrollbar {
+    width: 5px;
+}
+
+.fab-modal-card::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 10px;
+}
+
+@keyframes modalPop {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.975);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.fab-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.fab-modal-title {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text-heading);
+}
+
+.fab-modal-title h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1.45;
+    letter-spacing: -0.3px;
+}
+
+.fab-close-btn {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: 50%;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease;
+}
+
+.fab-close-btn:hover {
+    background: var(--border-light);
+    border-color: var(--border-color);
+    color: var(--text-heading);
+    transform: rotate(90deg);
+}
+
+.fab-close-btn:active {
+    transform: scale(0.94);
+}
+
+.fab-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.form-group-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+}
+
+.fab-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    outline: none;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.fab-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.fab-input:hover {
+    border-color: var(--text-muted);
+}
+
+.fab-input:focus {
+    background: var(--bg-card, #ffffff);
+    border-color: var(--accent-primary, var(--text-heading));
+    box-shadow: 0 0 0 3px var(--accent-soft, rgba(99, 102, 241, 0.09));
+}
+
+.fab-subject-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.fab-subject-pills button {
+    max-width: 100%;
+    padding: 4px 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    color: var(--text-body);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease;
+}
+
+.fab-subject-pills button.active {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
+}
+
+.fab-subject-pills button:active {
+    transform: scale(0.97);
+}
+
+.fab-submit-btn {
+    width: 100%;
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 5px;
+    padding: 11px 14px;
+    background: var(--text-heading);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-inverse);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms ease,
+        opacity 180ms ease;
+}
+
+.fab-submit-btn:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.fab-submit-btn:active {
+    transform: translateY(0) scale(0.99);
+}
+
+.today-quick-btn {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 180ms ease;
+}
+
+.today-quick-btn:hover {
+    background: var(--border-light);
+    border-color: var(--border-color);
+}
+
+.fab-datetime-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+}
+
+.fab-date-picker-wrap,
+.fab-time-picker-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.fab-date-picker-wrap .date-icon,
+.fab-time-picker-wrap .date-icon {
+    position: absolute;
+    left: 10px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.fab-date-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 9px 8px 31px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.fab-date-input:hover {
+    border-color: var(--text-muted);
+}
+
+.fab-date-input:focus {
+    background: var(--bg-card, #ffffff);
+    border-color: var(--accent-primary, var(--text-heading));
+    box-shadow: 0 0 0 3px var(--accent-soft, rgba(99, 102, 241, 0.09));
+}
+
+@media (max-width: 480px) {
+    .fab-dock-container {
+        right: 16px;
+        bottom: 16px;
+        gap: 10px;
+    }
+
+    .fab-pill-btn {
+        height: 48px;
+        min-width: 48px;
+        max-width: 48px;
+        padding: 0 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .fab-pill-btn,
+    .fab-pill-label,
+    .fab-icon-wrap,
+    .fab-modal-card {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+.fab-dock-container {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 1000000 !important;
+    /* Stays above the blur overlay */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+/* =========================================================
+   FAB DOCK DARK MODE HOVER FIXES
+========================================================= */
+
+.fab-pill-btn {
+    background: var(--bg-card);
+    color: var(--text-heading);
+    border: 1px solid var(--border-color);
+}
+
+.fab-pill-btn.fab-primary {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+}
+
+.fab-pill-btn.fab-secondary {
+    background: var(--bg-card);
+    color: var(--text-heading);
+}
+
+/* Dark Mode Hover Corrections */
+[data-theme="dark"] .fab-pill-btn {
+    background: var(--bg-card);
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .fab-pill-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .fab-pill-btn.fab-primary {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+}
+
+[data-theme="dark"] .fab-pill-btn.fab-primary:hover {
+    background: var(--accent-primary);
+    color: #ffffff;
+}
+
+/* =========================================================
+   PRIMARY FAB BLACK OVERRIDE FOR DARK MODE
+========================================================= */
+
+[data-theme="dark"] .fab-pill-btn.fab-primary {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+[data-theme="dark"] .fab-pill-btn.fab-primary:hover {
+    background: #1a1a1e !important;
+    color: #ffffff !important;
+}
+
+.fab-dock-container {
+    position: fixed;
+    right: 28px;
+    bottom: 28px;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.fab-pill-btn {
+    box-sizing: border-box;
+    height: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    min-width: 52px;
+    max-width: 52px;
+    padding: 0 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        max-width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        padding 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        gap 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 240ms ease;
+}
+
+/* Expand horizontally ONLY — zero vertical movement */
+.fab-pill-btn:hover,
+.fab-pill-btn.intro-reveal {
+    max-width: 230px;
+    padding: 0 20px 0 18px;
+    gap: 10px;
+    box-shadow:
+        0 12px 30px rgba(15, 23, 42, 0.18),
+        0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.fab-pill-btn:active {
+    transform: scale(0.96);
+}
+
+/* Expand horizontally ONLY — zero vertical movement */
+.fab-pill-btn:hover,
+.fab-pill-btn.intro-reveal {
+    max-width: 240px;
+    padding: 0 20px 0 18px;
+    gap: 10px;
+    transform: none;
+    /* No vertical shifting */
+    box-shadow:
+        0 12px 28px rgba(15, 23, 42, 0.18),
+        0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.fab-pill-btn:active {
+    transform: scale(0.96);
+    /* Clean press squish for the clicked button only */
+}
+
+.fab-pill-btn:hover {
+    max-width: 240px;
+    padding: 0 20px 0 18px;
+    gap: 10px;
+    transform: none;
+    /* Strict zero vertical shift */
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18), 0 4px 10px rgba(15, 23, 42, 0.08);
+}

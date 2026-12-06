@@ -1,0 +1,61 @@
+/* =========================================================
+   CONTINUOUS LIVE AMBIENT ANIMATIONS (24/7)
+========================================================= */
+
+@keyframes liveGradientShimmer {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+/* Apply to Greeting user name, active course titles, or brand mark */
+.gsap-shimmer-text {
+    background: linear-gradient(110deg,
+            var(--text-heading) 20%,
+            #6366f1 45%,
+            #10b981 55%,
+            var(--text-heading) 80%);
+    background-size: 240% auto;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: liveGradientShimmer 7s ease-in-out infinite;
+}
+
+/* Continuous subtle border glow for active cards or primary badges */
+@keyframes borderBreath {
+
+    0%,
+    100% {
+        border-color: var(--border-color);
+    }
+
+    50% {
+        border-color: rgba(99, 102, 241, 0.55);
+    }
+}
+
+.gsap-live-border {
+    animation: borderBreath 3.5s ease-in-out infinite;
+}
+
+/* Tactile hover & active micro-lift for any button/pill */
+.gsap-tactile-btn {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.gsap-tactile-btn:hover {
+    transform: translateY(-2px);
+}
+
+.gsap-tactile-btn:active {
+    transform: scale(0.95);
+}

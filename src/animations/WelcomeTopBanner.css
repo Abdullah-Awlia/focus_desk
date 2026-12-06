@@ -1,0 +1,88 @@
+.welcome-top-banner-wrapper {
+    position: fixed;
+    top: -3px;
+    left: 0;
+    right: 0;
+    z-index: 999990;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.welcome-top-banner {
+    width: 100%;
+    min-height: 58px;
+    /* Taller, fuller drop-down height */
+    padding: 16px 24px 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    /* Pre-tucked in CSS on frame 1 so it NEVER flashes on page load */
+    transform: translateY(calc(-100% + 6px));
+    will-change: transform;
+    pointer-events: auto;
+
+    /* Exact Velvet Curtain gradient & woven texture */
+    background:
+        repeating-linear-gradient(90deg,
+            rgba(255, 255, 255, 0.02) 0px,
+            rgba(255, 255, 255, 0.02) 2px,
+            transparent 2px,
+            transparent 12px),
+        linear-gradient(180deg, #0f1117 0%, #171a24 100%);
+    color: #ffffff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="light"] .welcome-top-banner {
+    background:
+        repeating-linear-gradient(90deg,
+            rgba(15, 23, 42, 0.025) 0px,
+            rgba(15, 23, 42, 0.025) 2px,
+            transparent 2px,
+            transparent 12px),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+    color: #111318;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.welcome-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    opacity: 0;
+    /* Hidden in CSS until banner drops down */
+}
+
+.welcome-banner-content strong {
+    font-weight: 700;
+    background: linear-gradient(90deg, #818cf8, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+[data-theme="light"] .welcome-banner-content strong {
+    background: linear-gradient(90deg, #4f46e5, #059669);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.welcome-banner-icon {
+    color: #6366f1;
+    flex-shrink: 0;
+}
+
+.welcome-banner-hem {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #6366f1, #10b981, transparent);
+}

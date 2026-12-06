@@ -1,0 +1,117 @@
+/* =========================================================
+   COMPACT TIMETABLE CARDS GRID LAYOUT
+========================================================= */
+
+.timetable-cards-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+}
+
+.tt-card-item {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.tt-card-item:hover {
+    border-color: var(--border-color);
+}
+
+.tt-break-card {
+    background: rgba(34, 197, 94, 0.04);
+    border-color: rgba(34, 197, 94, 0.2);
+}
+
+.tt-free-card {
+    opacity: 0.65;
+    background: var(--bg-subtle);
+}
+
+/* Time & Slot Breathing Section */
+.tt-time-column {
+    background: var(--bg-subtle);
+    border-right: 1px solid var(--border-light);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.tt-day-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.tt-slot-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-heading);
+}
+
+.tt-time-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-body);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Course Details Column */
+.tt-content-column {
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+}
+
+.tt-course-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-heading);
+    letter-spacing: -0.01em;
+}
+
+.tt-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tt-instructor {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.tt-room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 750;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+}

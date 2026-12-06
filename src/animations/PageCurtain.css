@@ -1,0 +1,69 @@
+.velvet-curtain-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background:
+        repeating-linear-gradient(90deg,
+            rgba(255, 255, 255, 0.02) 0px,
+            rgba(255, 255, 255, 0.02) 2px,
+            transparent 2px,
+            transparent 12px),
+        linear-gradient(180deg, #0f1117 0%, #171a24 100%);
+    color: #ffffff;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    will-change: transform;
+    pointer-events: all;
+    /* Starts covering the screen fully */
+    transform: translateY(0);
+}
+
+[data-theme="light"] .velvet-curtain-overlay {
+    background:
+        repeating-linear-gradient(90deg,
+            rgba(15, 23, 42, 0.025) 0px,
+            rgba(15, 23, 42, 0.025) 2px,
+            transparent 2px,
+            transparent 12px),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+    color: #111318;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+    transform: translateY(0);
+}
+
+.velvet-curtain-emblem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.velvet-curtain-bar {
+    width: 140px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.2);
+    overflow: hidden;
+}
+
+.velvet-curtain-progress {
+    width: 100%;
+    height: 100%;
+    background: #6366f1;
+    transform-origin: left center;
+}
+
+.velvet-curtain-hem {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #6366f1, #10b981, transparent);
+}

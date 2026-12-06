@@ -1,0 +1,1398 @@
+/* =========================================================
+   FOCUSDESK — GLOBAL MOTION SYSTEM
+   Soft • Smooth • Responsive • Interactive
+
+   Import this file AFTER all component stylesheets.
+========================================================= */
+
+/* ---------------------------------------------------------
+   01. MOTION TOKENS
+--------------------------------------------------------- */
+
+:root {
+    --motion-fast: 140ms;
+    --motion-normal: 210ms;
+    --motion-smooth: 280ms;
+    --motion-slow: 380ms;
+
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    --motion-border: #dce2eb;
+    --motion-surface: #f7f9fc;
+    --motion-shadow:
+        0 5px 15px rgba(34, 48, 68, 0.055),
+        0 1px 3px rgba(34, 48, 68, 0.035);
+
+    --motion-shadow-raised:
+        0 12px 28px rgba(34, 48, 68, 0.09),
+        0 3px 8px rgba(34, 48, 68, 0.045);
+
+    --motion-accent: var(--accent-primary, #6478b9);
+    --motion-accent-soft: var(--accent-soft, #f0f3fc);
+}
+
+/* ---------------------------------------------------------
+   02. GLOBAL INTERACTION TRANSITIONS
+--------------------------------------------------------- */
+
+/*
+   Only animate properties that benefit from transitions.
+   Do not apply transitions to every property globally:
+   that can cause unwanted movement and layout jank.
+*/
+
+button,
+a,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+input,
+textarea,
+select,
+summary,
+label,
+svg,
+.badge-pill,
+.task-subject-badge,
+.nav-tab-btn,
+.routine-minimal-item,
+.dropdown-item-option,
+.submenu-item,
+.custom-dropdown-header,
+.custom-dropdown-container,
+.custom-dropdown-wrapper,
+.fab-custom-select,
+.today-quick-btn {
+    transition:
+        color var(--motion-fast) var(--ease-standard),
+        background-color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-normal) var(--ease-standard),
+        opacity var(--motion-normal) var(--ease-standard),
+        transform var(--motion-normal) var(--ease-out);
+}
+
+/* Make interactive elements feel clickable */
+
+button,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+.summary-action,
+.empty-add-task-btn,
+.mark-done-btn,
+.fab-button,
+.fab-submit-btn,
+.modal-btn,
+.modal-cancel-btn,
+.modal-confirm-btn {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Keyboard focus remains visible and accessible */
+
+:where(button,
+    a,
+    input,
+    textarea,
+    select,
+    [role="button"],
+    [role="tab"],
+    [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--motion-accent);
+    outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------
+   03. BUTTON FEEDBACK
+--------------------------------------------------------- */
+
+button:not(:disabled):not(.fab-close-btn):not(.drawer-close-circle):hover,
+[role="button"]:not([aria-disabled="true"]):hover {
+    filter: brightness(0.985);
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.975);
+    transition-duration: 90ms;
+}
+
+button:disabled,
+button[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.55;
+    transform: none;
+}
+
+/* Primary actions */
+
+.fab-submit-btn,
+.empty-add-task-btn,
+.modal-confirm-btn {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-normal) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-press);
+}
+
+.fab-submit-btn:hover,
+.empty-add-task-btn:hover,
+.modal-confirm-btn:hover {
+    box-shadow: 0 4px 12px rgba(35, 45, 65, 0.12);
+}
+
+.fab-submit-btn:active,
+.empty-add-task-btn:active,
+.modal-confirm-btn:active {
+    box-shadow: none;
+    transform: scale(0.985);
+}
+
+/* Small icon buttons */
+
+.fab-close-btn,
+.drawer-close-circle,
+.delete-task-btn,
+.restore-task-btn,
+.delete-task-perm-btn {
+    transition:
+        color var(--motion-fast) var(--ease-standard),
+        background-color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-press);
+}
+
+.fab-close-btn:hover,
+.drawer-close-circle:hover,
+.delete-task-btn:hover,
+.restore-task-btn:hover,
+.delete-task-perm-btn:hover {
+    transform: translateY(-1px);
+}
+
+.fab-close-btn:active,
+.drawer-close-circle:active,
+.delete-task-btn:active,
+.restore-task-btn:active,
+.delete-task-perm-btn:active {
+    transform: scale(0.94);
+}
+
+/* ---------------------------------------------------------
+   04. TASK CARDS — HOVER AND DRAG
+--------------------------------------------------------- */
+
+/*
+   Grab cursor indicates draggable tasks.
+   Use the draggable attribute or .is-draggable on actual
+   draggable cards to avoid changing non-draggable cards.
+*/
+
+.task-item-card[draggable="true"],
+.completed-task-card[draggable="true"],
+.task-card[draggable="true"],
+.is-draggable {
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: pan-y;
+}
+
+.task-item-card[draggable="true"] *,
+.completed-task-card[draggable="true"] *,
+.task-card[draggable="true"] * {
+    cursor: inherit;
+}
+
+.task-item-card,
+.completed-task-card,
+.task-card {
+    transition:
+        box-shadow var(--motion-normal) var(--ease-out),
+        border-color var(--motion-normal) var(--ease-standard),
+        background-color var(--motion-normal) var(--ease-standard),
+        transform var(--motion-normal) var(--ease-out),
+        opacity var(--motion-normal) var(--ease-standard);
+}
+
+/* Subtle lift when hovering a card */
+
+@media (hover: hover) and (pointer: fine) {
+
+    .task-item-card:hover,
+    .completed-task-card:hover,
+    .task-card:hover {
+        border-color: #e0e5ed;
+        box-shadow: var(--motion-shadow);
+        transform: translateY(-2px);
+    }
+}
+
+/* Active card press */
+
+.task-item-card:active,
+.completed-task-card:active,
+.task-card:active {
+    transition-duration: 100ms;
+}
+
+/* Native HTML drag-and-drop state */
+
+.task-item-card[draggable="true"]:active,
+.completed-task-card[draggable="true"]:active,
+.task-card[draggable="true"]:active,
+.is-dragging {
+    cursor: grabbing;
+}
+
+/*
+   Your drag-and-drop JavaScript should add .is-dragging
+   to the card being dragged. Native drag images may not
+   display all CSS effects consistently.
+*/
+
+.task-item-card.is-dragging,
+.completed-task-card.is-dragging,
+.task-card.is-dragging {
+    opacity: 0.48;
+    transform: scale(0.97);
+    box-shadow: none;
+}
+
+/* Drop targets */
+
+.drag-over,
+.drop-target,
+.is-drop-target {
+    border-color: #aab9e4 !important;
+    background-color: #f4f6fd !important;
+    box-shadow: inset 0 0 0 1px rgba(100, 120, 185, 0.10);
+}
+
+/* A placeholder while rearranging tasks */
+
+.task-drop-placeholder {
+    min-height: 100px;
+    border: 1px dashed #c7d0e5;
+    border-radius: 13px;
+    background: #f7f8fc;
+    animation: motion-placeholder 1.2s ease-in-out infinite alternate;
+}
+
+/* ---------------------------------------------------------
+   05. TASK CARD CONTENT
+--------------------------------------------------------- */
+
+.task-title,
+.completed-task-title {
+    transition: color var(--motion-fast) var(--ease-standard);
+}
+
+.task-item-card:hover .task-title,
+.completed-task-card:hover .completed-task-title {
+    color: #202937;
+}
+
+.badge-pill,
+.task-subject-badge,
+.completed-subject-pill {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard);
+}
+
+/* Checkboxes and completion controls */
+
+.mark-done-btn,
+.restore-task-btn {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-press);
+}
+
+.mark-done-btn:hover,
+.restore-task-btn:hover {
+    transform: translateY(-1px);
+}
+
+/* ---------------------------------------------------------
+   06. NAVIGATION AND TABS
+--------------------------------------------------------- */
+
+.nav-tab-btn,
+.navbar-tabs a,
+.navbar-tabs button,
+.navbar-brand,
+.basket-tab-btn {
+    transition:
+        color var(--motion-fast) var(--ease-standard),
+        background-color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-out);
+}
+
+.nav-tab-btn:hover,
+.navbar-tabs a:hover,
+.navbar-tabs button:hover {
+    transform: translateY(-1px);
+}
+
+/* Avoid moving the currently selected navigation item */
+
+.nav-tab-btn.active,
+.nav-tab-btn[aria-current="page"],
+.navbar-tabs a[aria-current="page"] {
+    transform: none;
+}
+
+/* Small count badges */
+
+.basket-badge-count {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        transform var(--motion-normal) var(--ease-out);
+}
+
+.basket-tab-btn:hover .basket-badge-count {
+    transform: scale(1.06);
+}
+
+/* ---------------------------------------------------------
+   07. DASHBOARD AND ROUTINE ITEMS
+--------------------------------------------------------- */
+
+.dashboard-split-layout>.card {
+    transition:
+        border-color var(--motion-normal) var(--ease-standard),
+        box-shadow var(--motion-normal) var(--ease-standard);
+}
+
+/* Static reminder items should not look like large buttons */
+
+.routine-minimal-item {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard);
+}
+
+.routine-minimal-item:hover {
+    background-color: #f1f3f7;
+}
+
+/* Filter pills */
+
+.filter-pill,
+.subject-pill-option,
+.badge-option,
+.fab-subject-pills button {
+    transition:
+        color var(--motion-fast) var(--ease-standard),
+        background-color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-press);
+}
+
+.filter-pill:hover,
+.subject-pill-option:hover,
+.badge-option:hover {
+    transform: translateY(-1px);
+}
+
+.filter-pill:active,
+.subject-pill-option:active,
+.badge-option:active {
+    transform: scale(0.97);
+}
+
+/* ---------------------------------------------------------
+   08. FAB — FLOATING ACTION BUTTON
+--------------------------------------------------------- */
+
+.fab-button {
+    transition:
+        background-color var(--motion-normal) var(--ease-standard),
+        box-shadow var(--motion-normal) var(--ease-out),
+        transform var(--motion-normal) var(--ease-out);
+}
+
+.fab-button:hover {
+    box-shadow: 0 8px 22px rgba(35, 45, 65, 0.15);
+    transform: translateY(-2px);
+}
+
+.fab-button:active {
+    transform: scale(0.94);
+    box-shadow: 0 3px 9px rgba(35, 45, 65, 0.10);
+}
+
+.fab-icon {
+    transition: transform var(--motion-smooth) var(--ease-out);
+}
+
+.fab-button:hover .fab-icon {
+    transform: rotate(8deg);
+}
+
+/* ---------------------------------------------------------
+   09. MODALS
+--------------------------------------------------------- */
+
+.fab-modal-overlay,
+.modal-overlay,
+.app-modal-overlay,
+.done-drawer-backdrop {
+    animation: motion-overlay-in var(--motion-normal) var(--ease-standard) both;
+}
+
+.fab-modal-card,
+.modal-card,
+.app-modal,
+.app-modal-card {
+    animation: motion-modal-in var(--motion-smooth) var(--ease-out) both;
+    transform-origin: center center;
+}
+
+/* Close button interaction */
+
+.fab-close-btn:hover,
+.modal-close-btn:hover,
+.app-modal-close:hover {
+    transform: rotate(4deg);
+}
+
+.fab-close-btn:active,
+.modal-close-btn:active,
+.app-modal-close:active {
+    transform: scale(0.92);
+}
+
+/* Modal input focus indicator:
+   subtle border only; no glow or movement */
+
+.fab-form input:focus,
+.fab-form textarea:focus,
+.fab-form select:focus,
+.modal-form input:focus,
+.modal-form textarea:focus,
+.modal-form select:focus,
+.app-modal-form input:focus,
+.app-modal-form textarea:focus,
+.app-modal-form select:focus {
+    border-color: #dfe3e9;
+    box-shadow: none;
+    outline: none;
+}
+
+/* ---------------------------------------------------------
+   10. DROPDOWNS AND SELECT MENUS
+--------------------------------------------------------- */
+
+.custom-dropdown-menu,
+.dropdown-menu,
+.fab-form .custom-dropdown-menu {
+    transform-origin: top center;
+    animation: motion-dropdown-in var(--motion-fast) var(--ease-out) both;
+}
+
+.dropdown-item-option,
+.submenu-item,
+.dropdown-parent-category {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        color var(--motion-fast) var(--ease-standard);
+}
+
+.dropdown-item-option:hover,
+.submenu-item:hover {
+    background-color: #f3f5f8;
+}
+
+/* ---------------------------------------------------------
+   11. DONE BASKET DRAWER
+--------------------------------------------------------- */
+
+.done-basket-drawer {
+    transition:
+        transform var(--motion-smooth) var(--ease-out),
+        box-shadow var(--motion-smooth) var(--ease-standard);
+}
+
+.done-drawer-peek-bar,
+.done-drawer-header {
+    transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.completed-task-card {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-normal) var(--ease-out),
+        transform var(--motion-normal) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .completed-task-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--motion-shadow);
+    }
+}
+
+/* ---------------------------------------------------------
+   12. GREETING BANNER AND TIMETABLE
+--------------------------------------------------------- */
+
+.greeting-time-badge,
+.namaz-live-widget,
+.status-badge,
+.section-pill {
+    transition:
+        background-color var(--motion-normal) var(--ease-standard),
+        border-color var(--motion-normal) var(--ease-standard),
+        color var(--motion-normal) var(--ease-standard);
+}
+
+.table-cell-slot {
+    transition:
+        background-color var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.table-cell-slot:not(.cell-free):not(.cell-break):hover {
+    box-shadow: inset 0 0 0 1px rgba(100, 120, 185, 0.12);
+}
+
+/* ---------------------------------------------------------
+   13. APPEARANCE / ENTRANCE ANIMATIONS
+--------------------------------------------------------- */
+
+/* Add .motion-enter to elements that should appear gently */
+
+.motion-enter {
+    animation: motion-enter var(--motion-slow) var(--ease-out) both;
+}
+
+.motion-enter-up {
+    animation: motion-enter-up var(--motion-slow) var(--ease-out) both;
+}
+
+.motion-enter-scale {
+    animation: motion-enter-scale var(--motion-smooth) var(--ease-out) both;
+}
+
+/* Staggered children — opt in using .motion-stagger */
+
+.motion-stagger>* {
+    animation: motion-enter-up var(--motion-smooth) var(--ease-out) both;
+}
+
+.motion-stagger>*:nth-child(1) {
+    animation-delay: 30ms;
+}
+
+.motion-stagger>*:nth-child(2) {
+    animation-delay: 60ms;
+}
+
+.motion-stagger>*:nth-child(3) {
+    animation-delay: 90ms;
+}
+
+.motion-stagger>*:nth-child(4) {
+    animation-delay: 120ms;
+}
+
+.motion-stagger>*:nth-child(5) {
+    animation-delay: 150ms;
+}
+
+.motion-stagger>*:nth-child(6) {
+    animation-delay: 180ms;
+}
+
+/* ---------------------------------------------------------
+   14. KEYFRAMES
+--------------------------------------------------------- */
+
+@keyframes motion-enter {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes motion-enter-up {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes motion-enter-scale {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes motion-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes motion-overlay-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes motion-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes motion-placeholder {
+    from {
+        background-color: #f7f8fc;
+    }
+
+    to {
+        background-color: #eef1fa;
+    }
+}
+
+/* ---------------------------------------------------------
+   15. ACCESSIBILITY — REDUCED MOTION
+--------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------------------------------------------------------
+   16. TOUCH DEVICES
+--------------------------------------------------------- */
+
+@media (hover: none) {
+
+    .task-item-card:hover,
+    .completed-task-card:hover,
+    .task-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .fab-button:hover {
+        transform: none;
+    }
+}
+
+
+/* =========================================
+   STICKY NOTES + QUICK PICK-UPS
+   ========================================= */
+
+.notes-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    min-height: 0;
+    align-self: start;
+    width: 100%;
+    max-height: calc(100dvh - 150px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #dfe3e9 transparent;
+    padding-right: 2px;
+}
+
+.notes-sidebar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.notes-sidebar::-webkit-scrollbar-thumb {
+    background: #dfe3e9;
+    border-radius: 20px;
+}
+
+.sticky-notes-panel,
+.quick-pickups-panel {
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #e9edf2;
+    border-radius: 17px;
+    box-shadow: 0 3px 12px rgba(24, 39, 75, 0.025);
+}
+
+.sticky-notes-panel {
+    padding: 17px;
+}
+
+.notes-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 17px;
+}
+
+.notes-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    color: #4f46e5;
+    background: #f0efff;
+}
+
+.notes-heading-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.notes-heading-copy h2 {
+    margin: 0;
+    color: #202939;
+    font-size: 15px;
+    font-weight: 750;
+    letter-spacing: -0.35px;
+}
+
+.notes-heading-copy p {
+    margin: 4px 0 0;
+    color: #8a94a5;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.notes-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 31px;
+    height: 31px;
+    padding: 0;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #727d8e;
+    background: transparent;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        border-color 160ms ease,
+        transform 160ms ease;
+}
+
+.notes-icon-btn:hover {
+    background: #f2f4f8;
+    color: #303b4c;
+}
+
+.notes-icon-btn:active {
+    transform: scale(0.95);
+}
+
+.notes-add-btn {
+    width: 34px;
+    height: 34px;
+    color: #ffffff;
+    background: #292f3b;
+    border-radius: 10px;
+}
+
+.notes-add-btn:hover {
+    color: #ffffff;
+    background: #414959;
+}
+
+.notes-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 37px;
+    padding: 0 11px;
+    margin-bottom: 14px;
+    border: 1px solid #edf0f4;
+    border-radius: 10px;
+    color: #929bab;
+    background: #f8f9fb;
+}
+
+.notes-search input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    outline: none;
+    border: none;
+    color: #30394a;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.notes-search input::placeholder {
+    color: #a1a9b6;
+}
+
+.notes-search input:focus {
+    outline: none;
+    border: none;
+    box-shadow: none;
+}
+
+.notes-search>button {
+    display: grid;
+    place-items: center;
+    padding: 3px;
+    border: none;
+    color: #8992a1;
+    background: transparent;
+    cursor: pointer;
+}
+
+.notes-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 145px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #e0e4eb transparent;
+}
+
+.note-list-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px;
+    text-align: left;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #364153;
+    background: #ffffff;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease;
+}
+
+.note-list-item:hover {
+    background: #f8f9fc;
+}
+
+.note-list-item.selected {
+    background: #f5f5ff;
+    border-color: #e3e2ff;
+}
+
+.note-color-dot {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border: 1px solid rgba(35, 42, 55, 0.12);
+    border-radius: 50%;
+}
+
+.note-list-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.note-list-copy strong {
+    overflow: hidden;
+    color: #344054;
+    font-size: 11px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.note-list-copy>span {
+    overflow: hidden;
+    color: #9199a8;
+    font-size: 10px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.note-pin-icon {
+    flex-shrink: 0;
+    color: #7971dc;
+}
+
+.notes-list-empty {
+    margin: 0;
+    padding: 14px 8px;
+    color: #939baa;
+    font-size: 11px;
+    text-align: center;
+}
+
+.sticky-note-editor {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 255px;
+    padding: 13px;
+    border: 1px solid rgba(42, 51, 67, 0.07);
+    border-radius: 12px;
+    background: var(--note-paper, #fff8dc);
+    transition: background-color 180ms ease;
+}
+
+.sticky-note-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(53, 61, 74, 0.09);
+}
+
+.note-edit-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #828998;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.note-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #35ad77;
+}
+
+.note-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.note-toolbar-actions .notes-icon-btn {
+    width: 28px;
+    height: 28px;
+    color: #777e89;
+}
+
+.note-toolbar-actions .notes-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.58);
+}
+
+.note-toolbar-actions .notes-icon-btn.is-pinned {
+    color: #6c60ce;
+    background: rgba(255, 255, 255, 0.65);
+}
+
+.note-toolbar-actions .note-delete-btn:hover {
+    color: #c44d5b;
+}
+
+.note-palette-wrap {
+    position: relative;
+}
+
+.note-color-popover {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 7px);
+    right: -28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    width: 120px;
+    padding: 10px;
+    border: 1px solid #e8ebf0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(28, 39, 60, 0.12);
+}
+
+.note-color-choice {
+    width: 23px;
+    height: 23px;
+    padding: 0;
+    border: 1px solid rgba(45, 52, 65, 0.15);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 150ms ease;
+}
+
+.note-color-choice:hover {
+    transform: scale(1.12);
+}
+
+.note-color-choice.chosen {
+    outline: 2px solid #6b63d9;
+    outline-offset: 2px;
+}
+
+.sticky-note-title-input {
+    width: 100%;
+    min-width: 0;
+    margin-top: 12px;
+    padding: 3px 0 8px;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #303746;
+    background: transparent !important;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+}
+
+.sticky-note-title-input::placeholder {
+    color: #9a9da3;
+    font-weight: 550;
+}
+
+.sticky-note-content-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 130px;
+    padding: 4px 0;
+    resize: vertical;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #4d5564;
+    background: transparent !important;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.75;
+}
+
+.sticky-note-content-input::placeholder {
+    color: #999da6;
+    line-height: 1.8;
+}
+
+.sticky-note-title-input:focus,
+.sticky-note-content-input:focus {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.sticky-note-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 9px;
+    margin-top: 8px;
+    border-top: 1px solid rgba(53, 61, 74, 0.09);
+    color: #9296a0;
+    font-size: 9px;
+}
+
+.notes-editor-empty {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    min-height: 255px;
+    padding: 20px 12px;
+    border: 1px dashed #e0e4eb;
+    border-radius: 12px;
+    color: #929aaa;
+    text-align: center;
+}
+
+.notes-editor-empty strong {
+    color: #414b5c;
+    font-size: 12px;
+}
+
+.notes-editor-empty span {
+    max-width: 180px;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.notes-editor-empty button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
+    background: #303746;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.notes-bottom-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 13px;
+    color: #969eab;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.notes-tip-mark {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    border: 1px solid #cbd1db;
+    border-radius: 50%;
+    font-size: 9px;
+}
+
+/* =========================================
+   QUICK PICK-UPS
+   ========================================= */
+
+.quick-pickups-panel {
+    padding: 16px;
+}
+
+.quick-pickups-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 15px;
+    color: #8d96a6;
+}
+
+.quick-pickups-heading h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    color: #30394a;
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+}
+
+.quick-pickups-heading h3 svg {
+    color: #7770d6;
+}
+
+.quick-pickups-heading p {
+    margin: 5px 0 0;
+    color: #959dad;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.pickup-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.pickup-group h4 {
+    margin: 0 0 8px;
+    color: #8992a1;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.pickup-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pickup-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #e9edf3;
+    border-radius: 8px;
+    color: #596476;
+    background: #fafbfc;
+    font-family: inherit;
+    font-size: 10px;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.pickup-chip svg {
+    flex-shrink: 0;
+    color: #8a83df;
+}
+
+.pickup-chip:hover {
+    border-color: #d9d6ff;
+    color: #4e47a4;
+    background: #f6f5ff;
+}
+
+.pickup-chip:active {
+    background: #eeedff;
+}
+
+/* =========================================
+   EXISTING TASK MANAGER INTEGRATION
+   ========================================= */
+
+.dashboard-split-layout {
+    grid-template-columns: minmax(275px, 0.76fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 22px;
+}
+
+.tasks-overview-card {
+    min-width: 0;
+    width: 100%;
+}
+
+.task-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tasks-scroll-container {
+    min-width: 0;
+}
+
+.tasks-grid-wrapped {
+    min-width: 0;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 1050px) {
+    .dashboard-split-layout {
+        grid-template-columns: minmax(250px, 0.85fr) minmax(0, 1.5fr);
+        gap: 16px;
+    }
+
+    .sticky-notes-panel,
+    .quick-pickups-panel {
+        padding: 13px;
+    }
+}
+
+@media (max-width: 760px) {
+    .dashboard-split-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .notes-sidebar {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .notes-workspace {
+        gap: 10px;
+    }
+
+    .notes-list {
+        max-height: 125px;
+    }
+
+    .sticky-note-editor {
+        min-height: 230px;
+    }
+
+    .sticky-note-content-input {
+        min-height: 115px;
+    }
+
+    .tasks-overview-card {
+        min-height: 350px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .notes-icon-btn,
+    .note-list-item,
+    .note-color-choice,
+    .pickup-chip,
+    .sticky-note-editor {
+        transition: none !important;
+    }
+}

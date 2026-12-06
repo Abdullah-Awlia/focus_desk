@@ -1,0 +1,566 @@
+/*
+  FocusDesk Motion System
+  Import once in main.jsx / main entry:
+  import './styles/focusdesk-motion.css';
+
+  UI hooks/classes used by this file:
+  .dashboard-container, .dashboard-split-layout, .daily-focus-sidebar,
+  .focus-welcome-card, .focus-panel, .habit-row, .tasks-overview-card,
+  .tasks-grid-wrapped, .task-item-card, .task-card-actions,
+  .filter-pill, .empty-add-task-btn, .navbar-container, .navbar-brand,
+  .brand-badge, .brand-title, .navbar-tabs, .nav-tab-btn,
+  .namaz-live-widget, .glow-dot, .basket-badge-count,
+  .fab-button, .task-form-drawer, .done-basket-drawer,
+  .drawer-backdrop, .modal-backdrop, .task-detail-modal
+
+  Add .is-open / .is-closing to drawers and .is-visible to overlays as
+  appropriate in React. CSS cannot reliably animate display:none -> display:block
+  without an open-state class or a supported transition behavior.
+*/
+
+/* ---------- Tokens + safe defaults ---------- */
+:root {
+    --fd-motion-fast: 150ms;
+    --fd-motion-base: 230ms;
+    --fd-motion-slow: 360ms;
+    --fd-ease: cubic-bezier(.22, 1, .36, 1);
+    --fd-ease-in: cubic-bezier(.4, 0, 1, 1);
+    --fd-ink: #28263a;
+    --fd-muted: #858397;
+    --fd-line: rgba(95, 87, 140, .12);
+    --fd-lilac: #8b7be8;
+    --fd-lilac-soft: #f0edff;
+    --fd-card-shadow: 0 8px 26px rgba(41, 32, 84, .055);
+}
+
+.dashboard-container,
+.navbar-container {
+    -webkit-font-smoothing: antialiased;
+}
+
+.dashboard-container *,
+.navbar-container * {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Shared interaction motion ---------- */
+.dashboard-container button,
+.navbar-container button,
+.task-item-card,
+.focus-panel,
+.focus-welcome-card,
+.tasks-overview-card {
+    transition:
+        transform var(--fd-motion-base) var(--fd-ease),
+        box-shadow var(--fd-motion-base) var(--fd-ease),
+        background-color var(--fd-motion-fast) ease,
+        border-color var(--fd-motion-fast) ease,
+        color var(--fd-motion-fast) ease,
+        opacity var(--fd-motion-fast) ease;
+}
+
+.dashboard-container button,
+.navbar-container button {
+    transform: translateZ(0);
+}
+
+.dashboard-container button:focus-visible,
+.navbar-container button:focus-visible,
+.task-item-card:focus-visible {
+    outline: 3px solid rgba(139, 123, 232, .35);
+    outline-offset: 3px;
+}
+
+.dashboard-container button:active,
+.navbar-container button:active {
+    transform: scale(.975);
+}
+
+/* Avoid excessive hover motion on touch screens */
+@media (hover: hover) and (pointer: fine) {
+
+    .dashboard-container button:hover,
+    .navbar-container button:hover {
+        transform: translateY(-1px);
+    }
+
+    .task-item-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 34px rgba(41, 32, 84, .10);
+        border-color: rgba(139, 123, 232, .28);
+    }
+
+    .focus-panel:hover,
+    .focus-welcome-card:hover,
+    .tasks-overview-card:hover {
+        box-shadow: var(--fd-card-shadow);
+    }
+
+    .habit-row:hover {
+        background: rgba(139, 123, 232, .055);
+    }
+
+    .task-card-actions button:hover {
+        transform: scale(1.06);
+    }
+
+    .filter-pill:hover {
+        background: var(--fd-lilac-soft);
+    }
+
+    .nav-tab-btn:hover {
+        background: rgba(139, 123, 232, .075);
+    }
+
+    .fab-button:hover {
+        transform: translateY(-3px) scale(1.035);
+        box-shadow: 0 14px 30px rgba(106, 83, 206, .25);
+    }
+}
+
+/* ---------- Initial page entrance: animate once, not every state update ---------- */
+.dashboard-container {
+    animation: fd-page-enter 420ms var(--fd-ease) both;
+}
+
+@keyframes fd-page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.daily-focus-sidebar>*,
+.tasks-overview-card {
+    animation: fd-section-enter 440ms var(--fd-ease) both;
+}
+
+.daily-focus-sidebar>*:nth-child(2) {
+    animation-delay: 45ms;
+}
+
+.daily-focus-sidebar>*:nth-child(3) {
+    animation-delay: 85ms;
+}
+
+.tasks-overview-card {
+    animation-delay: 35ms;
+}
+
+@keyframes fd-section-enter {
+    from {
+        opacity: 0;
+        transform: translateY(9px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ---------- Tasks: soft entry and drag affordance ---------- */
+.tasks-grid-wrapped {
+    align-items: stretch;
+}
+
+.task-item-card {
+    transform-origin: center;
+    animation: fd-task-enter 300ms var(--fd-ease) both;
+    will-change: transform;
+    cursor: grab;
+}
+
+.task-item-card:active {
+    cursor: grabbing;
+}
+
+.tasks-grid-wrapped .task-item-card:nth-child(1) {
+    animation-delay: 0ms;
+}
+
+.tasks-grid-wrapped .task-item-card:nth-child(2) {
+    animation-delay: 25ms;
+}
+
+.tasks-grid-wrapped .task-item-card:nth-child(3) {
+    animation-delay: 50ms;
+}
+
+.tasks-grid-wrapped .task-item-card:nth-child(4) {
+    animation-delay: 75ms;
+}
+
+.tasks-grid-wrapped .task-item-card:nth-child(5) {
+    animation-delay: 100ms;
+}
+
+.tasks-grid-wrapped .task-item-card:nth-child(6) {
+    animation-delay: 125ms;
+}
+
+@keyframes fd-task-enter {
+    from {
+        opacity: 0;
+        transform: translateY(7px) scale(.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.task-item-card[draggable="true"]:active {
+    opacity: .78;
+    box-shadow: 0 18px 38px rgba(41, 32, 84, .16);
+}
+
+/* During native HTML drag, keep the source stable instead of fighting the browser */
+.task-item-card.is-dragging {
+    opacity: .45;
+    transform: scale(.985);
+}
+
+.task-item-card.is-drop-target,
+.done-basket-drawer.is-drop-target {
+    outline: 2px dashed rgba(139, 123, 232, .65);
+    outline-offset: 3px;
+    background: rgba(139, 123, 232, .045);
+}
+
+/* ---------- Daily Focus sidebar: compact, useful, scannable ---------- */
+.daily-focus-sidebar {
+    min-width: 0;
+    gap: 14px;
+}
+
+.focus-welcome-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--fd-line);
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgba(41, 32, 84, .035);
+}
+
+.focus-welcome-card::after {
+    content: "";
+    position: absolute;
+    inset: auto -30px -55px auto;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(164, 148, 255, .13), transparent 68%);
+    pointer-events: none;
+}
+
+.focus-welcome-icon {
+    animation: fd-target-breathe 4.5s ease-in-out infinite;
+    transform-origin: center;
+}
+
+@keyframes fd-target-breathe {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.055);
+    }
+}
+
+.focus-progress-fill {
+    transition: width 480ms var(--fd-ease);
+    position: relative;
+    overflow: hidden;
+}
+
+.focus-progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .32), transparent);
+    transform: translateX(-100%);
+    animation: fd-progress-sheen 3.8s ease-in-out infinite;
+}
+
+@keyframes fd-progress-sheen {
+
+    0%,
+    45% {
+        transform: translateX(-100%);
+    }
+
+    75%,
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+.focus-section-icon {
+    transition: transform var(--fd-motion-base) var(--fd-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .focus-panel:hover .focus-section-icon {
+        transform: rotate(-4deg) scale(1.06);
+    }
+}
+
+.habit-row {
+    position: relative;
+    border-radius: 10px;
+    transform-origin: left center;
+}
+
+.habit-row .habit-check {
+    transition:
+        background-color var(--fd-motion-base) var(--fd-ease),
+        border-color var(--fd-motion-base) var(--fd-ease),
+        transform var(--fd-motion-base) var(--fd-ease);
+}
+
+.habit-complete .habit-check {
+    animation: fd-check-pop 260ms var(--fd-ease);
+}
+
+.habit-complete .habit-label {
+    transition: opacity var(--fd-motion-base) ease;
+}
+
+@keyframes fd-check-pop {
+    0% {
+        transform: scale(.72);
+    }
+
+    70% {
+        transform: scale(1.14);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* ---------- Navbar: subtle ambient motion, not distracting ---------- */
+.navbar-brand {
+    transform-origin: left center;
+}
+
+.brand-badge {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.brand-badge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, .34) 50%, transparent 75%);
+    transform: translateX(-140%);
+    animation: fd-brand-glint 7s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes fd-brand-glint {
+
+    0%,
+    70% {
+        transform: translateX(-140%);
+    }
+
+    88%,
+    100% {
+        transform: translateX(140%);
+    }
+}
+
+.brand-title {
+    animation: fd-title-in 600ms var(--fd-ease) both;
+}
+
+@keyframes fd-title-in {
+    from {
+        opacity: .65;
+        transform: translateY(3px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.glow-dot {
+    position: relative;
+    animation: fd-dot-pulse 2.6s ease-in-out infinite;
+    will-change: opacity, box-shadow;
+}
+
+@keyframes fd-dot-pulse {
+
+    0%,
+    100% {
+        opacity: .78;
+        box-shadow: 0 0 0 0 rgba(105, 190, 145, .22);
+    }
+
+    50% {
+        opacity: 1;
+        box-shadow: 0 0 0 5px rgba(105, 190, 145, .08);
+    }
+}
+
+.namaz-live-widget {
+    transition: border-color var(--fd-motion-base) ease, box-shadow var(--fd-motion-base) ease;
+}
+
+.namaz-timer {
+    font-variant-numeric: tabular-nums;
+}
+
+.basket-badge-count {
+    transition: transform var(--fd-motion-base) var(--fd-ease), background-color var(--fd-motion-fast) ease;
+}
+
+.nav-tab-btn:active .basket-badge-count {
+    transform: scale(1.12);
+}
+
+/* ---------- FAB: friendly, controlled motion ---------- */
+.fab-button {
+    transform-origin: center;
+    transition:
+        transform var(--fd-motion-base) var(--fd-ease),
+        box-shadow var(--fd-motion-base) var(--fd-ease);
+}
+
+.fab-button svg {
+    transition: transform var(--fd-motion-base) var(--fd-ease);
+}
+
+.fab-button:active svg {
+    transform: rotate(45deg);
+}
+
+/* ---------- Drawers / overlays ---------- */
+/*
+  For smooth entry AND exit, keep the drawer mounted while closing.
+  Toggle .is-open on the drawer and .is-visible on the backdrop.
+  On close, remove .is-open first; after the transition ends, unmount it.
+*/
+.drawer-backdrop,
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(25, 22, 42, .25);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity var(--fd-motion-slow) ease,
+        visibility var(--fd-motion-slow) ease;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+
+.drawer-backdrop.is-visible,
+.modal-backdrop.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.task-form-drawer,
+.done-basket-drawer,
+.task-detail-modal {
+    will-change: transform, opacity;
+    transition:
+        transform var(--fd-motion-slow) var(--fd-ease),
+        opacity var(--fd-motion-base) ease,
+        box-shadow var(--fd-motion-base) ease;
+}
+
+.task-form-drawer {
+    transform: translate3d(24px, 0, 0);
+    opacity: 0;
+}
+
+.task-form-drawer.is-open {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+}
+
+.done-basket-drawer {
+    transform: translate3d(0, 22px, 0);
+    opacity: 0;
+}
+
+.done-basket-drawer.is-open {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+}
+
+.task-detail-modal {
+    transform: translate3d(0, 8px, 0) scale(.985);
+    opacity: 0;
+}
+
+.task-detail-modal.is-open {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+}
+
+/* Optional shared content fade when switching routes/views */
+.view-transition-enter {
+    animation: fd-view-enter 300ms var(--fd-ease) both;
+}
+
+@keyframes fd-view-enter {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ---------- Respect reduced motion and avoid expensive effects ---------- */
+@media (prefers-reduced-motion: reduce) {
+
+    .dashboard-container,
+    .daily-focus-sidebar>*,
+    .tasks-overview-card,
+    .task-item-card,
+    .focus-welcome-icon,
+    .focus-progress-fill::after,
+    .brand-badge::after,
+    .brand-title,
+    .glow-dot,
+    .habit-complete .habit-check {
+        animation: none !important;
+    }
+
+    .dashboard-container *,
+    .navbar-container *,
+    .task-form-drawer,
+    .done-basket-drawer,
+    .task-detail-modal,
+    .drawer-backdrop,
+    .modal-backdrop {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

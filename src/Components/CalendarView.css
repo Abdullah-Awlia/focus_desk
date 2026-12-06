@@ -1,0 +1,449 @@
+/* =========================================================
+   COMPACT NON-SCROLLABLE GOOGLE CALENDAR VIEW & BLUR MODAL
+========================================================= */
+
+.calendar-page-container {
+    width: 100%;
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 0 22px;
+}
+
+.calendar-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cal-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 11px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    font-size: 11px;
+    font-weight: 700;
+    transition: all 160ms var(--ease-standard);
+}
+
+.cal-nav-btn:hover {
+    background: var(--bg-card);
+    border-color: var(--text-heading);
+    transform: translateY(-1px);
+}
+
+@keyframes calSlideNext {
+    from {
+        opacity: 0;
+        transform: translateX(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes calSlidePrev {
+    from {
+        opacity: 0;
+        transform: translateX(-14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.cal-anim-next {
+    animation: calSlideNext 240ms var(--ease-out) both;
+}
+
+.cal-anim-prev {
+    animation: calSlidePrev 240ms var(--ease-out) both;
+}
+
+.google-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid var(--border-light);
+    border-left: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-top: 12px;
+}
+
+.google-cal-weekday {
+    padding: 8px 6px;
+    background: var(--bg-subtle);
+    border-right: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.google-cal-cell {
+    min-height: 82px;
+    padding: 16px 6px;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background-color 160ms ease;
+}
+
+/* Minimal hover effect instead of active click border */
+.google-cal-cell:hover {
+    background: var(--bg-hover, #f1f3f6);
+}
+
+.google-cal-cell.outside-month {
+    background: var(--bg-subtle);
+    opacity: 0.38;
+    cursor: default;
+}
+
+.google-cal-day-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-heading);
+    border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+}
+
+.google-cal-day-num.today {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+}
+
+.cal-dots-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 12px;
+    padding: 2px;
+}
+
+.cal-task-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.dot-assignment {
+    background-color: var(--badge-assignment-txt);
+}
+
+.dot-quiz {
+    background-color: var(--badge-quiz-txt);
+}
+
+.dot-revise {
+    background-color: var(--badge-revise-txt);
+}
+
+.dot-exam {
+    background-color: var(--badge-exam-txt);
+}
+
+.dot-reminder {
+    background-color: var(--badge-reminder-txt);
+}
+
+/* Bulletproof Fullscreen Blur Overlay for Calendar Modal */
+.fullscreen-blur-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(15, 23, 42, 0.45) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    z-index: 999999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+    animation: fadeIn 180ms ease both !important;
+}
+
+/* Centered Spacy Calendar Modal Card (+20px spacy height) */
+.cal-day-menu-card {
+    width: min(940px, 94vw);
+    max-height: min(760px, 88vh);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 40px 36px;
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    animation: modalEnter 240ms var(--ease-out) both;
+}
+
+@keyframes modalEnter {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.cal-day-menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.cal-day-menu-header h3 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text-heading);
+}
+
+.cal-day-split-body {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 32px;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .cal-day-split-body {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cal-day-tasks-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 480px;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.cal-day-task-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+}
+
+.cal-legend-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--text-muted);
+}
+
+.cal-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.calendar-page-container {
+    width: 100%;
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 12px 22px 32px 22px;
+}
+
+.card.master-table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+.google-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid var(--border-light);
+    border-left: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-top: 16px;
+}
+
+/* =========================================================
+   CALENDAR ANIMATED MULTI-MONTH VIEW STYLING
+========================================================= */
+
+@keyframes calFadeSlide {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.calendar-month-animated {
+    animation: calFadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.calendar-day-cell:hover {
+    background: var(--bg-subtle) !important;
+}
+
+/* =========================================================
+   BULLETPROOF TARGETED BLUR OVERLAY (MODALS ONLY)
+========================================================= */
+
+/* =========================================================
+   FIXED CALENDAR CONTAINER & FULLSCREEN BLUR OVERLAY
+========================================================= */
+
+.calendar-page-container {
+    width: 100%;
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 16px 22px 32px 22px;
+}
+
+.card.master-table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+.google-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid var(--border-light);
+    border-left: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-top: 16px;
+}
+
+/* Bulletproof Fullscreen Blur Overlay for Calendar Modal */
+.fullscreen-blur-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(15, 23, 42, 0.55) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    z-index: 999999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+    animation: fadeIn 180ms ease both !important;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.academic-view-container,
+.calendar-page-container {
+    width: 100%;
+    max-width: 100%;
+    /* Remove the 1450px cap so it aligns symmetrically with Dashboard */
+    padding: 0 1vw;
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   CALENDAR TASK DOTS & LEGEND STYLES
+========================================================= */
+
+.cal-task-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.dot-assignment {
+    background-color: #4f46e5 !important;
+}
+
+.dot-quiz {
+    background-color: #a855f7 !important;
+}
+
+.dot-revise {
+    background-color: #f59e0b !important;
+}
+
+.dot-exam {
+    background-color: #ef4444 !important;
+}
+
+.dot-presentation {
+    background-color: #10b981 !important;
+}
+
+.dot-project {
+    background-color: #0ea5e9 !important;
+}
+
+.dot-lab {
+    background-color: #14b8a6 !important;
+}
