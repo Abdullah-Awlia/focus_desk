@@ -1,69 +1,77 @@
-import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef, useCallback } from 'react';
 import {
     Plus,
     Check,
     Trash2,
-    Calendar,
-    Repeat,
-    Sparkles,
     ListTodo,
-    X,
-    Tag
+    Tag,
+    ChevronDown
 } from 'lucide-react';
 import './GoogleTasksManager.css';
 
-const repeatOptions = [
-    { label: 'Does not repeat', value: 'none' },
-    { label: 'Daily', value: 'daily' },
-    { label: 'Weekly', value: 'weekly' },
-    { label: 'Monthly', value: 'monthly' }
+const DEFAULT_CATEGORIES = [
+    'Development',
+    'Leadership',
+    'Learning New',
+    'Writing Diary',
+    'Praying Namaz',
+    'Reminder',
+    'Think'
 ];
 
-const DEFAULT_CATEGORIES = ['Development', 'Leadership', 'Learning New', 'Writing Diary', 'Praying Namaz', 'Reminder', 'Think'];
+const readRoutineCategories = () => {
+    try {
+        const saved = localStorage.getItem('focusdesk_routine_categories');
+        const parsed = saved ? JSON.parse(saved) : null;
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_CATEGORIES;
+    } catch {
+        return DEFAULT_CATEGORIES;
+    }
+};
 
 const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerDeleteConfirmation }, ref) => {
     const [newTaskText, setNewTaskText] = useState('');
-    const [selectedDate, setSelectedDate] = useState(() =>
+    const [selectedDate] = useState(() =>
         new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     );
-    const [selectedRepeat, setSelectedRepeat] = useState('none');
 
-    const [categories, setCategories] = useState(() => {
-        try {
-            const saved = localStorage.getItem('focusdesk_routine_categories');
-            return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
-        } catch {
-            return DEFAULT_CATEGORIES;
-        }
-    });
-    const [selectedCategory, setSelectedCategory] = useState(DEFAULT_CATEGORIES[0]);
-    const [isCreatingCategory, setIsCreatingCategory] = useState(false);
-    const [newCatName, setNewCatName] = useState('');
+    const [categories, setCategories] = useState(readRoutineCategories);
+    const [selectedCategory, setSelectedCategory] = useState(() => readRoutineCategories()[0]);
 
-    const [showOptions, setShowOptions] = useState(false);
     const [showCatOptions, setShowCatOptions] = useState(false);
     const [viewMode, setViewMode] = useState('all');
 
     const inputRef = useRef(null);
 
+    const syncCategoriesFromStorage = useCallback(() => {
+        const nextCategories = readRoutineCategories();
+        setCategories(nextCategories);
+        setSelectedCategory((prev) => (nextCategories.includes(prev) ? prev : nextCategories[0]));
+    }, []);
+
     useImperativeHandle(ref, () => ({
         focusInput: () => {
+            syncCategoriesFromStorage();
             if (inputRef.current) {
                 inputRef.current.focus();
                 inputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
-    }));
+    }), [syncCategoriesFromStorage]);
 
-    useEffect(() => {
-        localStorage.setItem('focusdesk_routine_categories', JSON.stringify(categories));
-    }, [categories]);
-
+    // Global keyboard shortcut to focus input when typing directly on the keyboard
     useEffect(() => {
         const handleGlobalKeyDown = (e) => {
             const activeTag = document.activeElement?.tagName;
-            const isTypingField = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
-            const modalOpen = Boolean(document.querySelector('.fullscreen-blur-overlay'));
+            const isTypingField =
+                activeTag === 'INPUT' ||
+                activeTag === 'TEXTAREA' ||
+                activeTag === 'SELECT' ||
+                document.activeElement?.isContentEditable;
+            const modalOpen = Boolean(
+                document.querySelector('.fullscreen-blur-overlay') ||
+                document.querySelector('.cli-overlay-backdrop')
+            );
 
             if (!isTypingField && !modalOpen && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 if (inputRef.current) {
@@ -75,6 +83,20 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
     }, []);
+
+    // Listen to localStorage changes for focusdesk_routine_categories
+    useEffect(() => {
+        syncCategoriesFromStorage();
+
+        const handleStorageChange = (e) => {
+            if (!e.key || e.key === 'focusdesk_routine_categories') {
+                syncCategoriesFromStorage();
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
+    }, [syncCategoriesFromStorage]);
 
     const updateTasks = (updated) => {
         setRoutineTasks(updated);
@@ -90,58 +112,17 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
             text: newTaskText.trim(),
             category: selectedCategory,
             done: false,
-            date: selectedDate,
-            repeat: selectedRepeat,
-            subtasks: []
+            date: selectedDate
         };
 
         updateTasks([newTask, ...routineTasks]);
         setNewTaskText('');
-        setSelectedRepeat('none');
-        setShowOptions(false);
-    };
-
-    const handleAddCustomCategory = (e) => {
-        e.preventDefault();
-        if (!newCatName.trim()) return;
-        const formatted = newCatName.trim();
-        if (!categories.includes(formatted)) {
-            const updated = [...categories, formatted];
-            setCategories(updated);
-            setSelectedCategory(formatted);
-        }
-        setNewCatName('');
-        setIsCreatingCategory(false);
-        setShowCatOptions(false);
-    };
-
-    const handleDeleteCategory = (catToDelete, e) => {
-        e.stopPropagation();
-        const updated = categories.filter(c => c !== catToDelete);
-        setCategories(updated);
-        if (selectedCategory === catToDelete) {
-            setSelectedCategory(updated[0] || 'General');
-        }
     };
 
     const toggleTaskDone = (id) => {
-        const updated = routineTasks.map(t => {
-            if (t.id === id) {
-                const nextDone = !t.done;
-                let nextDate = t.date;
-                if (nextDone && t.repeat !== 'none') {
-                    const curr = new Date(t.date || Date.now());
-                    if (!isNaN(curr)) {
-                        if (t.repeat === 'daily') curr.setDate(curr.getDate() + 1);
-                        else if (t.repeat === 'weekly') curr.setDate(curr.getDate() + 7);
-                        else if (t.repeat === 'monthly') curr.setMonth(curr.getMonth() + 1);
-                        nextDate = curr.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                    }
-                }
-                return { ...t, done: nextDone, date: nextDate };
-            }
-            return t;
-        });
+        const updated = routineTasks.map(t =>
+            t.id === id ? { ...t, done: !t.done } : t
+        );
         updateTasks(updated);
     };
 
@@ -157,19 +138,6 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
                 updateTasks(updated);
             }
         );
-    };
-
-    const toggleSubtask = (taskId, subId) => {
-        const updated = routineTasks.map(t => {
-            if (t.id === taskId) {
-                return {
-                    ...t,
-                    subtasks: (t.subtasks || []).map(s => s.id === subId ? { ...s, done: !s.done } : s)
-                };
-            }
-            return t;
-        });
-        updateTasks(updated);
     };
 
     const activeTasks = routineTasks.filter(t => !t.done);
@@ -203,87 +171,42 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
 
             <form onSubmit={handleAddTask} className="gtasks-add-form">
                 <div className="gtasks-input-wrapper">
-                    {/* Category Selector Pill */}
-                    <div className="gtasks-category-dropdown-wrapper">
+                    <div
+                        className="gtasks-category-dropdown-wrapper uni-quick-chip-wrap hover-menu-anchor"
+                        onMouseEnter={() => {
+                            syncCategoriesFromStorage();
+                            setShowCatOptions(true);
+                        }}
+                        onMouseLeave={() => setShowCatOptions(false)}
+                    >
                         <button
                             type="button"
                             className="gtasks-category-trigger-btn"
-                            onClick={() => {
-                                setShowCatOptions(!showCatOptions);
-                                setShowOptions(false);
-                            }}
-                            title="Select Category"
+                            data-tooltip="Choose Category"
+                            data-tooltip-pos="top"
                         >
                             <Tag size={13} />
                             <span>{selectedCategory}</span>
+                            <ChevronDown size={11} />
                         </button>
 
                         {showCatOptions && (
-                            <div className="gtasks-options-popup category-popup-menu">
-                                <div className="gtasks-option-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span>Category:</span>
+                            <div className="uni-quick-popover hover-popover category-popup-menu">
+                                <div className="uni-quick-popover-title">Task Category</div>
+                                {categories.map(cat => (
                                     <button
+                                        key={cat}
                                         type="button"
-                                        onClick={() => setIsCreatingCategory(!isCreatingCategory)}
-                                        className="gtasks-new-cat-btn"
+                                        className={`uni-quick-popover-item ${selectedCategory === cat ? 'active' : ''}`}
+                                        onClick={() => {
+                                            setSelectedCategory(cat);
+                                            setShowCatOptions(false);
+                                            inputRef.current?.focus();
+                                        }}
                                     >
-                                        <Plus size={11} /> New
+                                        {cat}
                                     </button>
-                                </div>
-
-                                {isCreatingCategory && (
-                                    <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
-                                        <input
-                                            type="text"
-                                            placeholder="Category name..."
-                                            value={newCatName}
-                                            onChange={(e) => setNewCatName(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') {
-                                                    e.preventDefault();
-                                                    handleAddCustomCategory(e);
-                                                }
-                                            }}
-                                            className="gtasks-sub-input"
-                                            autoFocus
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={handleAddCustomCategory}
-                                            style={{ background: 'var(--text-heading)', color: '#fff', border: 'none', borderRadius: '4px', padding: '0 8px', cursor: 'pointer' }}
-                                        >
-                                            <Plus size={13} />
-                                        </button>
-                                    </div>
-                                )}
-
-                                <div className="gtasks-repeat-pills" style={{ maxHeight: '160px', overflowY: 'auto' }}>
-                                    {categories.map(cat => (
-                                        <div key={cat} style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                            <button
-                                                type="button"
-                                                className={`gtasks-repeat-pill ${selectedCategory === cat ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    setSelectedCategory(cat);
-                                                    setShowCatOptions(false);
-                                                }}
-                                                style={{ flex: 1, textAlign: 'left' }}
-                                            >
-                                                {cat}
-                                            </button>
-                                            {categories.length > 1 && (
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => handleDeleteCategory(cat, e)}
-                                                    style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px', marginLeft: '4px' }}
-                                                    title="Delete Category"
-                                                >
-                                                    <X size={12} />
-                                                </button>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
+                                ))}
                             </div>
                         )}
                     </div>
@@ -296,42 +219,7 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
                         onChange={(e) => setNewTaskText(e.target.value)}
                         className="gtasks-main-input"
                     />
-
-                    <div className="gtasks-quick-actions">
-                        <button
-                            type="button"
-                            className={`gtasks-icon-btn ${selectedRepeat !== 'none' ? 'active' : ''}`}
-                            onClick={() => {
-                                setShowOptions(!showOptions);
-                                setShowCatOptions(false);
-                            }}
-                            title="Repeat Schedule"
-                        >
-                            <Repeat size={14} />
-                        </button>
-                    </div>
                 </div>
-
-                {showOptions && (
-                    <div className="gtasks-options-popup">
-                        <div className="gtasks-option-label">Repeat Task:</div>
-                        <div className="gtasks-repeat-pills">
-                            {repeatOptions.map(opt => (
-                                <button
-                                    key={opt.value}
-                                    type="button"
-                                    className={`gtasks-repeat-pill ${selectedRepeat === opt.value ? 'active' : ''}`}
-                                    onClick={() => {
-                                        setSelectedRepeat(opt.value);
-                                        setShowOptions(false);
-                                    }}
-                                >
-                                    {opt.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                )}
 
                 {newTaskText.trim() && (
                     <button type="submit" className="gtasks-submit-btn">
@@ -346,69 +234,53 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
                         <p>No routine tasks found.</p>
                     </div>
                 ) : (
-                    displayedTasks.map(task => (
-                        <div key={task.id} className={`gtasks-item-card ${task.done ? 'done' : ''}`}>
-                            <div className="gtasks-item-main">
-                                <div className="gtasks-checkbox-label">
-                                    <span
-                                        className="gtasks-checkbox"
-                                        onClick={() => toggleTaskDone(task.id)}
-                                    >
-                                        {task.done && <Check size={11} />}
-                                    </span>
-
-                                    <span className={`gtasks-text ${task.done ? 'completed' : ''}`}>
-                                        <span style={{ fontSize: '10.5px', fontWeight: '800', color: 'var(--text-muted)', marginRight: '6px', background: 'var(--bg-subtle)', padding: '1px 6px', borderRadius: '4px', border: '1px solid var(--border-light)' }}>
-                                            {task.category || 'Routine'}
+                    displayedTasks.map(task => {
+                        return (
+                            <div
+                                key={task.id}
+                                className={`gtasks-item-card ${task.done ? 'done' : ''}`}
+                            >
+                                <div className="gtasks-item-main">
+                                    <div className="gtasks-checkbox-label">
+                                        <span
+                                            className="gtasks-checkbox"
+                                            onClick={() => toggleTaskDone(task.id)}
+                                        >
+                                            {task.done && <Check size={11} />}
                                         </span>
-                                        {task.text}
-                                    </span>
-                                </div>
 
-                                <div className="gtasks-item-controls">
-                                    {task.repeat && task.repeat !== 'none' && (
-                                        <span className="gtasks-badge-repeat">
-                                            <Repeat size={11} /> {task.repeat}
+                                        <span className={`gtasks-text ${task.done ? 'completed' : ''}`}>
+                                            <span
+                                                style={{
+                                                    fontSize: '10.5px',
+                                                    fontWeight: '800',
+                                                    color: 'var(--text-muted)',
+                                                    marginRight: '6px',
+                                                    background: 'var(--bg-subtle)',
+                                                    padding: '1px 6px',
+                                                    borderRadius: '4px',
+                                                    border: '1px solid var(--border-light)'
+                                                }}
+                                            >
+                                                {task.category || 'Routine'}
+                                            </span>
+                                            {task.text}
                                         </span>
-                                    )}
-                                    {task.date && (
-                                        <span className="gtasks-badge-date">
-                                            <Calendar size={11} /> {task.date}
-                                        </span>
-                                    )}
-                                    <button
-                                        type="button"
-                                        className="gtasks-delete-btn"
-                                        onClick={() => deleteTask(task.id)}
-                                        title="Delete Task"
-                                    >
-                                        <Trash2 size={13} />
-                                    </button>
-                                </div>
-                            </div>
+                                    </div>
 
-                            {(task.subtasks || []).length > 0 && (
-                                <div className="gtasks-subtasks-section" style={{ marginTop: '6px', paddingLeft: '24px' }}>
-                                    <div className="gtasks-subtasks-list" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                        {task.subtasks.map(sub => (
-                                            <div key={sub.id} className="gtasks-subtask-row" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <span
-                                                    className="gtasks-sub-check"
-                                                    onClick={() => toggleSubtask(task.id, sub.id)}
-                                                    style={{ width: '12px', height: '12px', border: '1px solid var(--border-color)', borderRadius: '3px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: sub.done ? 'var(--text-heading)' : 'transparent', color: '#fff' }}
-                                                >
-                                                    {sub.done && <Check size={9} />}
-                                                </span>
-                                                <span className={`gtasks-sub-text ${sub.done ? 'done' : ''}`} style={{ fontSize: '12px', color: sub.done ? 'var(--text-muted)' : 'var(--text-body)', textDecoration: sub.done ? 'line-through' : 'none' }}>
-                                                    {sub.text}
-                                                </span>
-                                            </div>
-                                        ))}
+                                    <div className="gtasks-item-controls">
+                                        <button
+                                            type="button"
+                                            className="gtasks-delete-btn gtasks-hover-trash"
+                                            onClick={() => deleteTask(task.id)}
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
                                     </div>
                                 </div>
-                            )}
-                        </div>
-                    ))
+                            </div>
+                        );
+                    })
                 )}
             </div>
         </div>

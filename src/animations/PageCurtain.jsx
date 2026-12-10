@@ -6,7 +6,12 @@ export default function PageCurtain({ onComplete }) {
     const curtainRef = useRef(null);
     const emblemRef = useRef(null);
     const progressRef = useRef(null);
+    const onCompleteRef = useRef(onComplete);
     const [visible, setVisible] = useState(true);
+
+    useEffect(() => {
+        onCompleteRef.current = onComplete;
+    }, [onComplete]);
 
     useEffect(() => {
         if (!curtainRef.current || !emblemRef.current || !progressRef.current) return;
@@ -18,7 +23,7 @@ export default function PageCurtain({ onComplete }) {
             const tl = gsap.timeline({
                 onComplete: () => {
                     setVisible(false);
-                    if (onComplete) onComplete();
+                    if (onCompleteRef.current) onCompleteRef.current();
                 },
             });
 
@@ -51,7 +56,7 @@ export default function PageCurtain({ onComplete }) {
         });
 
         return () => ctx.revert();
-    }, [onComplete]);
+    }, []);
 
     if (!visible) return null;
 

@@ -78,7 +78,6 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
     return (
         <div key={activeCourse.code} className="academic-view-container animate-slide-up">
             <div className="card academic-table-card">
-                {/* Header */}
                 <div className="academic-header">
                     <div className="academic-title-group">
                         <div className="academic-title-row">
@@ -112,7 +111,6 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
                     </div>
                 </div>
 
-                {/* Toolbar Row (Search filter) */}
                 <div className="academic-toolbar-row">
                     <div className="fab-date-picker-wrap" style={{ width: '280px' }}>
                         <Search size={14} className="date-icon" />
@@ -124,12 +122,11 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
                             className="fab-date-input"
                         />
                     </div>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    <span className="academic-helper-hint">
                         Click any row to mark week as covered.
                     </span>
                 </div>
 
-                {/* Scrollable Table */}
                 <div className="academic-table-scroll">
                     <table className="academic-table">
                         <thead>
@@ -142,14 +139,16 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
                         <tbody>
                             {filteredTopics.length === 0 ? (
                                 <tr>
-                                    <td colSpan="3" style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                                    <td colSpan="3" className="academic-empty-cell">
                                         No matching outline topics found.
                                     </td>
                                 </tr>
                             ) : (
                                 filteredTopics.map((item) => {
                                     const isDone = Boolean(completedWeeks[`${activeCourse.code}-w${item.week}`]);
-                                    const isExamWeek = item.topic.toLowerCase().includes('mid term') || item.topic.toLowerCase().includes('final assessment');
+                                    const isExamWeek =
+                                        item.topic.toLowerCase().includes('mid term') ||
+                                        item.topic.toLowerCase().includes('final assessment');
 
                                     return (
                                         <tr

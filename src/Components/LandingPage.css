@@ -13,14 +13,13 @@
     font-family: 'Plus Jakarta Sans', sans-serif;
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
     z-index: 99999;
     transition: background-color 240ms ease, color 240ms ease;
     scroll-behavior: smooth;
 }
 
-/* =========================================================
-   1. GSAP ANIMATED AURORA / SMOKE BACKGROUND
-========================================================= */
+/* 1. GSAP ANIMATED AURORA / SMOKE BACKGROUND */
 .landing-aurora-stage {
     position: fixed;
     inset: 0;
@@ -73,9 +72,7 @@
     left: 25%;
 }
 
-/* =========================================================
-   2. SLEEK STICKY NAVBAR (56px HEIGHT)
-========================================================= */
+/* 2. SLEEK STICKY NAVBAR (56px HEIGHT) */
 .landing-navbar {
     position: sticky;
     top: 0;
@@ -159,9 +156,7 @@
     padding: 6px 12px;
 }
 
-/* =========================================================
-   BUTTONS (STRICT LIGHT & DARK MODE CONTRAST)
-========================================================= */
+/* BUTTONS */
 .fd-btn-primary {
     display: inline-flex;
     align-items: center;
@@ -176,11 +171,11 @@
     border: 1px solid transparent;
     cursor: pointer;
     box-shadow: var(--shadow-sm);
-    transition: transform 160ms ease, opacity 160ms ease;
+    transition: transform 160ms ease, opacity 160ms ease, background-color 180ms ease, color 180ms ease;
 }
 
 .fd-btn-primary:hover {
-    opacity: 0.9;
+    opacity: 0.92;
     transform: translateY(-1px);
 }
 
@@ -201,7 +196,7 @@
     border-radius: var(--radius-md);
     border: 1px solid var(--border-color);
     cursor: pointer;
-    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease, color 180ms ease;
 }
 
 .fd-btn-secondary:hover {
@@ -210,32 +205,33 @@
     transform: translateY(-1px);
 }
 
-/* Dark Mode Button Contrast Guarantee */
+.fd-btn-secondary:active {
+    transform: scale(0.97);
+}
+
 [data-theme="dark"] .fd-btn-primary {
-    background: #e2e2e8 !important;
-    color: #121214 !important;
-    border-color: #e2e2e8 !important;
+    background: #e6e6ec;
+    color: #121215;
+    border-color: #e6e6ec;
 }
 
 [data-theme="dark"] .fd-btn-primary:hover {
-    background: #ffffff !important;
-    color: #000000 !important;
+    background: #ffffff;
+    color: #09090b;
 }
 
 [data-theme="dark"] .fd-btn-secondary {
-    background: var(--bg-subtle) !important;
-    color: var(--text-heading) !important;
-    border-color: var(--border-strong) !important;
+    background: var(--bg-subtle);
+    color: var(--text-heading);
+    border-color: var(--border-strong);
 }
 
 [data-theme="dark"] .fd-btn-secondary:hover {
-    background: var(--bg-hover) !important;
-    color: #ffffff !important;
+    background: var(--bg-hover);
+    color: #ffffff;
 }
 
-/* =========================================================
-   3. HERO SECTION & INTERACTIVE MINI-WORKBENCH
-========================================================= */
+/* 3. HERO SECTION & INTERACTIVE MINI-WORKBENCH */
 .landing-hero {
     position: relative;
     z-index: 2;
@@ -295,7 +291,6 @@
     font-size: 14px;
 }
 
-/* Hero Architectural Mockup Frame */
 .hero-architecture-shell {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
@@ -359,9 +354,7 @@
     gap: 10px;
 }
 
-/* =========================================================
-   4. FEATURES SHOWCASE (LARGEST SECTION — HARDCODED UI)
-========================================================= */
+/* 4. FEATURES SHOWCASE */
 .features-showcase-wrapper {
     position: relative;
     z-index: 2;
@@ -391,7 +384,6 @@
     line-height: 1.6;
 }
 
-/* Alternating Feature Rows */
 .feature-showcase-row {
     display: grid;
     grid-template-columns: 1fr 1.15fr;
@@ -472,7 +464,6 @@
     color: var(--text-body);
 }
 
-/* Visual Sandbox Frame for Hardcoded Components */
 .feature-visual-box {
     background: var(--bg-main);
     border: 1px solid var(--border-color);
@@ -481,9 +472,7 @@
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
-/* =========================================================
-   HARDCODED COMPONENT MINI-STYLES (AUTHENTIC APP UI)
-========================================================= */
+/* HARDCODED COMPONENT MINI-STYLES */
 .mock-pill-row {
     display: flex;
     flex-wrap: wrap;
@@ -500,12 +489,16 @@
     background: var(--bg-card);
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 140ms ease;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
 }
 
 .mock-filter-pill:hover {
     background: var(--bg-hover);
     color: var(--text-heading);
+}
+
+.mock-filter-pill:active {
+    transform: scale(0.96);
 }
 
 .mock-filter-pill.active {
@@ -515,8 +508,8 @@
 }
 
 [data-theme="dark"] .mock-filter-pill.active {
-    background: #e2e2e8 !important;
-    color: #121214 !important;
+    background: #e6e6ec;
+    color: #121215;
 }
 
 .mock-task-grid {
@@ -565,7 +558,6 @@
     text-transform: uppercase;
 }
 
-/* Course Outline Mock Rows */
 .mock-week-row {
     display: flex;
     align-items: center;
@@ -577,11 +569,12 @@
     border-radius: var(--radius-md);
     margin-bottom: 8px;
     cursor: pointer;
-    transition: background-color 140ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .mock-week-row:hover {
     background: var(--bg-subtle);
+    border-color: var(--border-strong);
 }
 
 .mock-week-badge {
@@ -613,11 +606,10 @@
 }
 
 [data-theme="dark"] .mock-status-pill.done {
-    background: #e2e2e8;
-    color: #121214;
+    background: #e6e6ec;
+    color: #121215;
 }
 
-/* Calendar Mini Grid */
 .mock-cal-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -669,9 +661,7 @@
     border-radius: 50%;
 }
 
-/* =========================================================
-   5. DEDICATED BOTTOM CTA SECTION
-========================================================= */
+/* 5. DEDICATED BOTTOM CTA SECTION */
 .landing-cta-section {
     position: relative;
     z-index: 2;
@@ -707,9 +697,7 @@
     line-height: 1.6;
 }
 
-/* =========================================================
-   6. FOOTER
-========================================================= */
+/* 6. FOOTER */
 .landing-footer {
     position: relative;
     z-index: 2;
@@ -733,9 +721,7 @@
     color: var(--text-muted);
 }
 
-/* =========================================================
-   RESPONSIVE ADJUSTMENTS
-========================================================= */
+/* RESPONSIVE ADJUSTMENTS */
 @media (max-width: 960px) {
     .hero-shell-body {
         grid-template-columns: 1fr;
@@ -776,39 +762,18 @@
     }
 }
 
-/* =========================================================
-   TARGETED HIGH-PERFORMANCE THEME TRANSITIONS
-========================================================= */
-.landing-container,
-.app-shell-container,
-.gemini-sidebar,
-.navbar-container,
-.landing-navbar,
-.feature-showcase-row,
-.landing-feature-card,
-.mock-task-card,
-.mock-week-row,
-.mock-cal-cell,
-.fd-btn-primary,
-.fd-btn-secondary,
-button {
-    transition: background-color 220ms ease,
-        color 220ms ease,
-        border-color 220ms ease;
-}
+@media (prefers-reduced-motion: reduce) {
 
-.landing-container {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: var(--bg-main);
-    color: var(--text-body);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    overflow-y: auto;
-    overflow-x: hidden;
-    z-index: 99999;
-    transition: background-color 300ms cubic-bezier(0.4, 0, 0.2, 1),
-        color 300ms cubic-bezier(0.4, 0, 0.2, 1);
-    scroll-behavior: smooth;
+    .landing-container,
+    .aurora-smoke,
+    .fd-btn-primary,
+    .fd-btn-secondary,
+    .mock-filter-pill,
+    .mock-task-card,
+    .mock-week-row,
+    .mock-cal-cell {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
 }

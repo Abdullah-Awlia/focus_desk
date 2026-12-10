@@ -15,18 +15,31 @@ export default function DoneBasketDrawer({
     const [isDragOver, setIsDragOver] = useState(false);
     const [isManuallyClosed, setIsManuallyClosed] = useState(false);
 
-    // Whenever a new drag starts, reset manual close so it peeks nicely again
     useEffect(() => {
         if (isDraggingTask) {
             setIsManuallyClosed(false);
+        } else {
+            setIsDragOver(false);
         }
     }, [isDraggingTask]);
 
-    const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    useEffect(() => {
+        if (isOpen) {
+            setIsManuallyClosed(false);
+        }
+    }, [isOpen]);
+
+    const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
     const handleDragOver = (e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
+        if (!isDragOver) setIsDragOver(true);
+    };
+
+    const handleDragEnter = (e) => {
+        e.preventDefault();
+        setIsManuallyClosed(false);
         if (!isDragOver) setIsDragOver(true);
     };
 
@@ -42,10 +55,12 @@ export default function DoneBasketDrawer({
         if (taskIdStr && onDropTask) {
             onDropTask(Number(taskIdStr));
         }
+        setIsOpen(false);
+        setIsManuallyClosed(true);
     };
 
     const handleRestoreTask = (taskToRestore) => {
-        const updatedCompleted = completedTasks.filter(t => t.id !== taskToRestore.id);
+        const updatedCompleted = completedTasks.filter((t) => t.id !== taskToRestore.id);
         const updatedActive = [taskToRestore, ...tasks];
 
         setCompletedTasks(updatedCompleted);
@@ -56,7 +71,7 @@ export default function DoneBasketDrawer({
     };
 
     const handleDeletePermanent = (id) => {
-        const updatedCompleted = completedTasks.filter(t => t.id !== id);
+        const updatedCompleted = completedTasks.filter((t) => t.id !== id);
         setCompletedTasks(updatedCompleted);
         localStorage.setItem('bs_cs_completed_tasks', JSON.stringify(updatedCompleted));
     };
@@ -66,9 +81,9 @@ export default function DoneBasketDrawer({
         localStorage.removeItem('bs_cs_completed_tasks');
     };
 
-    // Closing handlers
     const handleCloseDrawer = () => {
         setIsOpen(false);
+        setIsDragOver(false);
         setIsManuallyClosed(true);
     };
 
@@ -81,29 +96,35 @@ export default function DoneBasketDrawer({
         }
     };
 
-    // Determine state (if manually closed by user, override dragging triggers until drag ends)
-    const activeDragging = isDraggingTask && !isManuallyClosed;
-    const isFullyOpen = isOpen || (isDragOver && !isManuallyClosed);
-    const isPeeking = activeDragging && !isOpen && !isDragOver;
-    const showBackdrop = isOpen || activeDragging;
+    const activeDragging = Boolean(isDraggingTask && !isManuallyClosed);
+    const isFullyOpen = Boolean(isOpen || (isDragOver && !isManuallyClosed));
+    const isDragPeeking = Boolean(activeDragging && !isFullyOpen);
+    const showBackdrop = Boolean(isOpen || activeDragging || isDragOver);
 
     return (
         <>
             {showBackdrop && (
-                <div className="done-drawer-backdrop animate-fade" onClick={handleCloseDrawer}></div>
+                <div
+                    className="done-drawer-backdrop"
+                    onClick={handleCloseDrawer}
+                />
             )}
 
             <div
-                className={`done-basket-drawer ${isFullyOpen ? 'open' : ''} ${isPeeking ? 'peeking' : ''} ${isDragOver && !isManuallyClosed ? 'drag-over' : ''}`}
+                className={`done-basket-drawer ${isFullyOpen ? 'open fully-expanded' : ''} ${isDragPeeking ? 'peeking-drag' : ''} ${isDragOver ? 'drag-over' : ''}`}
                 onDragOver={handleDragOver}
+                onDragEnter={handleDragEnter}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
+                onClick={(e) => e.stopPropagation()}
             >
                 <div className="done-drawer-peek-bar" onClick={handleToggleDrawer}>
                     <div className="peek-content">
                         <Archive size={16} className="basket-icon" />
                         <span className="peek-text">
-                            {isDragOver && !isManuallyClosed ? "Drop Task Here!" : `Done Basket (${completedTasks.length})`}
+                            {isDragOver && !isManuallyClosed
+                                ? 'Drop Task Here to Complete & Open!'
+                                : `Done Basket (${completedTasks.length})`}
                         </span>
                         <span className="drag-hint-label">Drag tasks here to mark completed</span>
                     </div>
@@ -118,11 +139,11 @@ export default function DoneBasketDrawer({
 
                         <div className="drawer-actions-right">
                             {completedTasks.length > 0 && (
-                                <button className="clear-basket-btn" onClick={handleClearBasket}>
+                                <button type="button" className="clear-basket-btn" onClick={handleClearBasket}>
                                     Clear Basket
                                 </button>
                             )}
-                            <button className="drawer-close-circle" onClick={handleCloseDrawer}>
+                            <button type="button" className="drawer-close-circle" onClick={handleCloseDrawer}>
                                 <X size={16} />
                             </button>
                         </div>
@@ -145,6 +166,7 @@ export default function DoneBasketDrawer({
                                             </span>
                                             <div className="completed-card-btns">
                                                 <button
+                                                    type="button"
                                                     className="restore-task-btn"
                                                     onClick={() => handleRestoreTask(task)}
                                                     title="Restore task to dashboard"
@@ -152,6 +174,7 @@ export default function DoneBasketDrawer({
                                                     <RotateCcw size={12} /> Restore
                                                 </button>
                                                 <button
+                                                    type="button"
                                                     className="delete-task-perm-btn"
                                                     onClick={() => handleDeletePermanent(task.id)}
                                                     title="Delete permanently"

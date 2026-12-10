@@ -1,5 +1,5 @@
 /* =========================================================
-   FOCUSDESK — PERMANENT GEMINI-STYLE SIDEBAR
+   FOCUSDESK — COLLAPSIBLE GEMINI-STYLE SIDEBAR (NO ICON BLINK)
 ========================================================= */
 
 .gemini-sidebar {
@@ -13,25 +13,62 @@
     display: flex;
     flex-direction: column;
     z-index: 300;
-    transition: background-color 220ms ease, border-color 220ms ease;
+    overflow: hidden;
+    box-shadow: 2px 0 16px rgba(15, 23, 42, 0.04);
+    transform: translateZ(0);
+    transition:
+        width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 220ms ease,
+        border-color 220ms ease;
+}
+
+.gemini-sidebar.is-collapsed {
+    width: 64px;
+    box-shadow: 2px 0 10px rgba(15, 23, 42, 0.03);
 }
 
 .app-workspace-shell {
-    margin-left: 268px;
-    transition: margin-left 220ms ease;
+    margin-left: 268px !important;
+    width: calc(100% - 268px);
+    height: 100vh;
+    max-height: 100vh;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    transform: translateZ(0);
+    transition:
+        margin-left 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gemini-sidebar.is-collapsed~.app-workspace-shell,
+body:has(.gemini-sidebar.is-collapsed) .app-workspace-shell {
+    margin-left: 64px !important;
+    width: calc(100% - 64px);
 }
 
 .sidebar-header {
     display: flex;
     align-items: center;
-    padding: 20px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 18px 14px;
     border-bottom: 1px solid var(--border-light);
+    min-height: 65px;
+    box-sizing: border-box;
+}
+
+.gemini-sidebar.is-collapsed .sidebar-header {
+    justify-content: center;
+    padding: 16px 8px;
 }
 
 .sidebar-logo {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
 .sidebar-logo-badge {
@@ -41,6 +78,7 @@
     font-weight: 800;
     padding: 5px 8px;
     border-radius: 6px;
+    flex-shrink: 0;
 }
 
 .sidebar-logo-title {
@@ -48,15 +86,59 @@
     font-weight: 800;
     color: var(--text-heading);
     letter-spacing: -0.04em;
+    white-space: nowrap;
+}
+
+.sidebar-collapse-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 120ms ease;
+}
+
+.sidebar-collapse-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.sidebar-collapse-btn:active {
+    transform: scale(0.95);
 }
 
 .sidebar-content {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 16px 12px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sidebar-content::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.gemini-sidebar.is-collapsed .sidebar-content {
+    align-items: center;
+    padding: 14px 10px;
+    gap: 12px;
+    overflow: hidden;
 }
 
 .sidebar-section-title {
@@ -67,6 +149,21 @@
     color: var(--text-muted);
     padding: 0 8px;
     margin-bottom: 8px;
+    max-height: 24px;
+    opacity: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    transition:
+        opacity 180ms ease,
+        max-height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gemini-sidebar.is-collapsed .sidebar-section-title {
+    opacity: 0;
+    max-height: 0;
+    margin-bottom: 0;
+    pointer-events: none;
 }
 
 .sidebar-courses-list {
@@ -75,12 +172,19 @@
     gap: 4px;
 }
 
+.gemini-sidebar.is-collapsed .sidebar-courses-list {
+    align-items: center;
+    gap: 8px;
+}
+
 .sidebar-course-item {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 10px;
     width: 100%;
-    padding: 9px 11px;
+    height: 38px;
+    padding: 0 11px;
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
@@ -89,7 +193,23 @@
     font-weight: 650;
     text-align: left;
     cursor: pointer;
-    transition: all 140ms ease;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 120ms ease;
+}
+
+.gemini-sidebar.is-collapsed .sidebar-course-item {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    border-radius: var(--radius-md);
 }
 
 .sidebar-course-item:hover {
@@ -98,26 +218,137 @@
     border-color: var(--border-light);
 }
 
-.sidebar-course-item.active {
+.sidebar-course-item:active {
+    transform: scale(0.98);
+}
+
+.sidebar-course-item.active,
+.sidebar-course-item.active:hover {
     background: var(--text-heading);
     color: var(--text-inverse);
     border-color: var(--text-heading);
+    font-weight: 750;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
+/* Lock SVG icons to prevent blink or layout shift during sidebar transitions */
+.sidebar-course-item svg,
+.sidebar-collapse-btn svg,
+.sidebar-dropdown-trigger svg,
+.dark-mode-toggle svg {
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    flex-shrink: 0;
+    display: block;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    transition: none !important;
 }
 
 .sidebar-course-item svg {
     color: var(--text-muted);
-    flex-shrink: 0;
 }
 
-.sidebar-course-item.active svg {
+.sidebar-course-item:hover svg {
+    color: var(--text-heading);
+}
+
+.sidebar-course-item.active svg,
+.sidebar-course-item.active:hover svg {
     color: var(--text-inverse);
+}
+
+.sidebar-label-text {
+    display: inline-block;
+    max-width: 190px;
+    opacity: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    transition:
+        max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease,
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gemini-sidebar.is-collapsed .sidebar-label-text {
+    max-width: 0;
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+}
+
+/* Interactive Guide Dropdown */
+.sidebar-dropdown-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-heading);
+    font-size: 11.5px;
+    font-weight: 750;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.sidebar-dropdown-trigger:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.sidebar-dropdown-trigger:active {
+    transform: scale(0.98);
+}
+
+.sidebar-dropdown-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.sidebar-dropdown-chevron {
+    flex-shrink: 0;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.sidebar-dropdown-trigger.open .sidebar-dropdown-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-guide-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: 0;
+    transition:
+        grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 200ms ease,
+        margin-top 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-guide-collapse.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 8px;
+}
+
+.sidebar-guide-collapse-inner {
+    overflow: hidden;
+    min-height: 0;
 }
 
 .sidebar-guide-box {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 12px 22px 12px 12px;
+    gap: 12px;
+    padding: 12px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-light);
     border-radius: var(--radius-md);
@@ -126,8 +357,8 @@
 .guide-step {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    font-size: 10px;
+    gap: 9px;
+    font-size: 10.5px;
     color: var(--text-muted);
     line-height: 1.45;
 }
@@ -146,6 +377,21 @@
 .sidebar-footer {
     padding: 14px;
     border-top: 1px solid var(--border-light);
+    box-sizing: border-box;
+}
+
+.gemini-sidebar.is-collapsed .sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 10px;
+}
+
+.sidebar-about-wrap {
+    margin-bottom: 8px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
 }
 
 .dark-mode-toggle {
@@ -154,7 +400,8 @@
     justify-content: center;
     gap: 8px;
     width: 100%;
-    padding: 10px 12px;
+    height: 38px;
+    padding: 0 12px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
@@ -162,23 +409,156 @@
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 150ms ease;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        transform 120ms ease;
+}
+
+.gemini-sidebar.is-collapsed .dark-mode-toggle {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    gap: 0;
 }
 
 .dark-mode-toggle:hover {
     background: var(--bg-hover);
 }
 
+.dark-mode-toggle:active {
+    transform: scale(0.97);
+}
+
+/* Right-side tooltips for collapsed sidebar square buttons */
+.gemini-sidebar.is-collapsed [data-tooltip][data-tooltip-pos="right"]::after {
+    left: calc(100% + 10px);
+    bottom: 50%;
+    top: auto;
+    transform: translateY(50%) translateX(-4px);
+}
+
+.gemini-sidebar.is-collapsed [data-tooltip][data-tooltip-pos="right"]:hover::after {
+    opacity: 1;
+    transform: translateY(50%) translateX(0);
+}
+
 @media (max-width: 760px) {
-    .gemini-sidebar {
+
+    html,
+    body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    .gemini-sidebar,
+    .gemini-sidebar.is-collapsed {
         position: static;
         width: 100%;
         height: auto;
         border-right: none;
         border-bottom: 1px solid var(--border-color);
+        transform: none;
     }
 
-    .app-workspace-shell {
-        margin-left: 0;
+    .app-workspace-shell,
+    .gemini-sidebar.is-collapsed~.app-workspace-shell,
+    body:has(.gemini-sidebar.is-collapsed) .app-workspace-shell {
+        margin-left: 0 !important;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        transform: none;
     }
+
+    .gemini-sidebar.is-collapsed .sidebar-header {
+        justify-content: space-between;
+        padding: 14px 16px;
+    }
+
+    .gemini-sidebar.is-collapsed .sidebar-content,
+    .gemini-sidebar.is-collapsed .sidebar-courses-list,
+    .gemini-sidebar.is-collapsed .sidebar-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .gemini-sidebar.is-collapsed .sidebar-course-item,
+    .gemini-sidebar.is-collapsed .dark-mode-toggle {
+        width: 100%;
+        height: 38px;
+        padding: 0 11px;
+        justify-content: flex-start;
+        gap: 10px;
+    }
+
+    .gemini-sidebar.is-collapsed .sidebar-label-text,
+    .gemini-sidebar.is-collapsed .sidebar-section-title {
+        max-width: none;
+        max-height: none;
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .gemini-sidebar,
+    .app-workspace-shell,
+    .sidebar-label-text,
+    .sidebar-guide-collapse,
+    .sidebar-dropdown-chevron {
+        transition: none !important;
+    }
+}
+
+/* =========================================================
+   KEYBOARD SHORTCUTS GUIDE (FIRA CODE)
+========================================================= */
+
+.sidebar-shortcuts-box {
+    gap: 7px;
+    padding: 10px 11px;
+}
+
+.shortcut-guide-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px dashed var(--border-light);
+}
+
+.shortcut-guide-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.shortcut-guide-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-body);
+    line-height: 1.35;
+}
+
+.shortcut-kbd {
+    font-family: 'Fira Code', monospace !important;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-heading);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarDays, Clock, MapPin, User, Bookmark } from 'lucide-react';
-import './CourseOutlineView.css';
+import './Timetable.css';
 
 const officialTimetableData = [
     // --- MONDAY ---

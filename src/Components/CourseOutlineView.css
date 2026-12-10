@@ -5,12 +5,12 @@
 @keyframes slideUpEntry {
     from {
         opacity: 0;
-        transform: translateY(12px) scale(0.99);
+        transform: translate3d(0, 12px, 0) scale(0.99);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -22,6 +22,7 @@
     height: calc(100vh - 110px);
     padding: 0 1vw;
     overflow: hidden;
+    box-sizing: border-box;
 }
 
 .academic-table-card {
@@ -35,6 +36,7 @@
     border-radius: var(--radius-lg);
     padding: 22px 26px;
     box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
 }
 
 .academic-header {
@@ -52,6 +54,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
 }
 
 .academic-title-row {
@@ -86,12 +89,13 @@
     border: 1px solid var(--border-light);
     border-radius: var(--radius-sm);
     color: var(--text-body);
+    transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .meta-chip.progress-chip {
     color: var(--text-heading);
-    border-color: var(--border-color);
-    background: rgba(99, 102, 241, 0.06);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
 }
 
 /* Filter Toolbars & Switchers */
@@ -105,8 +109,14 @@
     flex-shrink: 0;
 }
 
+.academic-helper-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
 .semester-switcher {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     padding: 4px;
@@ -125,7 +135,11 @@
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        transform 120ms ease;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -133,6 +147,11 @@
 
 .semester-pill:hover {
     color: var(--text-heading);
+    background: var(--bg-hover);
+}
+
+.semester-pill:active {
+    transform: scale(0.96);
 }
 
 .semester-pill.active {
@@ -145,7 +164,9 @@
 /* Scrollable Table Container */
 .academic-table-scroll {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--border-light);
     border-radius: var(--radius-md);
     scrollbar-width: thin;
@@ -203,6 +224,12 @@
     vertical-align: middle;
 }
 
+.academic-empty-cell {
+    text-align: center;
+    padding: 30px;
+    color: var(--text-muted);
+}
+
 .week-badge {
     display: inline-block;
     padding: 4px 9px;
@@ -226,7 +253,11 @@
 }
 
 .row-exam-highlight {
-    background: rgba(245, 158, 11, 0.06);
+    background: rgba(245, 158, 11, 0.07);
+}
+
+[data-theme="dark"] .row-exam-highlight {
+    background: rgba(251, 191, 36, 0.08);
 }
 
 .status-toggle-btn {
@@ -241,7 +272,20 @@
     background: var(--bg-card);
     color: var(--text-muted);
     cursor: pointer;
-    transition: all 150ms ease;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        transform 120ms ease;
+}
+
+.status-toggle-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-heading);
+}
+
+.status-toggle-btn:active {
+    transform: scale(0.95);
 }
 
 .status-toggle-btn.covered {
@@ -250,23 +294,12 @@
     border-color: var(--text-heading);
 }
 
-/* Synchronized Calendar Dot Colors */
-.dot-assignment {
-    background-color: #2563eb !important;
-}
+@media (prefers-reduced-motion: reduce) {
 
-.dot-quiz {
-    background-color: #9333ea !important;
-}
-
-.dot-revise {
-    background-color: #d97706 !important;
-}
-
-.dot-exam {
-    background-color: #dc2626 !important;
-}
-
-.dot-presentation {
-    background-color: #0d9488 !important;
+    .animate-slide-up,
+    .semester-pill,
+    .status-toggle-btn {
+        animation: none !important;
+        transition: none !important;
+    }
 }

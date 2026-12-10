@@ -1,25 +1,138 @@
-import React, { useState, useEffect } from 'react';
-import { X, CheckSquare, Calendar, GraduationCap, Sparkles, Check, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+    X,
+    Calendar as CalendarIcon,
+    GraduationCap,
+    Repeat,
+    Plus,
+    Check,
+    Trash2
+} from 'lucide-react';
 import './UnifiedTaskModal.css';
 
-const streamlinedSubjects = [
-    "App. of Info. & Comm. Tech.",
-    "Prog Fundamentals",
-    "Applied Physics",
-    "Functional English",
-    "Pak Studies",
-    "Islamic Studies"
+const DEFAULT_SUBJECTS = [
+    'App. of Info. & Comm. Tech.',
+    'Prog Fundamentals',
+    'Applied Physics',
+    'Functional English',
+    'Pak Studies',
+    'Islamic Studies',
+    'Pre Math',
+    'Think'
 ];
 
-// Update line 13:
-const universityBadgeTypes = ['assignment', 'quiz', 'revise', 'exam', 'presentation', 'project', 'lab'];
+const DEFAULT_NATURES = [
+    { label: 'Assignment', value: 'assignment' },
+    { label: 'Quiz', value: 'quiz' },
+    { label: 'Revise', value: 'revise' },
+    { label: 'Exam', value: 'exam' },
+    { label: 'Presentation', value: 'presentation' },
+    { label: 'Project', value: 'project' },
+    { label: 'Lab', value: 'lab' },
+    { label: 'Seminar', value: 'seminar' },
+    { label: 'Workshop', value: 'workshop' },
+    { label: 'Reading', value: 'reading' },
+    { label: 'Research', value: 'research' },
+    { label: 'Practical', value: 'practical' }
+];
+
+const DEFAULT_ROUTINE_CATEGORIES = [
+    'Development',
+    'Leadership',
+    'Learning New',
+    'Writing Diary',
+    'Praying Namaz',
+    'Reminder',
+    'Think'
+];
+
+const formatStandardDate = (dateInput) => {
+    if (!dateInput) {
+        return new Date().toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+    }
+    const parsed = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (!isNaN(parsed.getTime())) {
+        return parsed.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+    }
+    return String(dateInput).trim();
+};
+
+const normalizeDateKey = (str) =>
+    String(str || '').toLowerCase().replace(/,/g, '').replace(/\s+/g, ' ').trim();
+
+const readSubjectsFromStorage = () => {
+    try {
+        const raw = localStorage.getItem('focusdesk_uni_subjects');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_SUBJECTS;
+        const cleaned = parsed
+            .map((item) => (typeof item === 'string' ? item.trim() : item?.label || item?.name || ''))
+            .filter(Boolean);
+        return cleaned.length > 0 ? cleaned : DEFAULT_SUBJECTS;
+    } catch {
+        return DEFAULT_SUBJECTS;
+    }
+};
+
+const readNaturesFromStorage = () => {
+    try {
+        const raw = localStorage.getItem('focusdesk_uni_natures');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_NATURES;
+
+        const normalized = parsed
+            .map((item) => {
+                if (typeof item === 'string') {
+                    const label = item.trim();
+                    const value = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                    return label && value ? { label, value } : null;
+                }
+                if (item && (item.value || item.label)) {
+                    const label = String(item.label || item.value).trim();
+                    const value = String(item.value || label)
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, '-')
+                        .replace(/^-|-$/g, '');
+                    return label && value ? { label, value } : null;
+                }
+                return null;
+            })
+            .filter(Boolean);
+
+        return normalized.length > 0 ? normalized : DEFAULT_NATURES;
+    } catch {
+        return DEFAULT_NATURES;
+    }
+};
+
+const readRoutineCategoriesFromStorage = () => {
+    try {
+        const raw = localStorage.getItem('focusdesk_routine_categories');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_ROUTINE_CATEGORIES;
+        const cleaned = parsed
+            .map((item) => (typeof item === 'string' ? item.trim() : item?.label || item?.name || ''))
+            .filter(Boolean);
+        return cleaned.length > 0 ? cleaned : DEFAULT_ROUTINE_CATEGORIES;
+    } catch {
+        return DEFAULT_ROUTINE_CATEGORIES;
+    }
+};
 
 export default function UnifiedTaskModal({
     isOpen,
     onClose,
     initialMode = 'university',
     initialDate = '',
-    calendarDate = null, // Prop specifically for calendar day clicks
+    calendarDate = null,
     editingTask = null,
     tasks = [],
     onSaveUniversityTask,
@@ -27,145 +140,228 @@ export default function UnifiedTaskModal({
     onMarkDone,
     onDeleteTask
 }) {
-    const isCalendarMode = Boolean(calendarDate);
-    const activeDate = calendarDate || initialDate;
+    const [subjects, setSubjects] = useState(readSubjectsFromStorage);
+    const [natures, setNatures] = useState(readNaturesFromStorage);
+    const [routineCategories, setRoutineCategories] = useState(readRoutineCategoriesFromStorage);
 
-    const [taskType, setTaskType] = useState(initialMode);
+    const [mode, setMode] = useState(initialMode);
     const [title, setTitle] = useState('');
-    const [taskDate, setTaskDate] = useState('');
+    const [subject, setSubject] = useState(() => readSubjectsFromStorage()[0]);
+    const [badge, setBadge] = useState(() => readNaturesFromStorage()[0]?.value || 'assignment');
+    const [routineCategory, setRoutineCategory] = useState(() => readRoutineCategoriesFromStorage()[0]);
+    const [dateStr, setDateStr] = useState(() => formatStandardDate(calendarDate || initialDate));
 
-    const [selectedSubject, setSelectedSubject] = useState(streamlinedSubjects[0]);
-    const [badgeType, setBadgeType] = useState('assignment');
-    const [selectedCategory, setSelectedCategory] = useState('Development');
+    const refreshTaxonomyFromStorage = useCallback(() => {
+        const nextSubjects = readSubjectsFromStorage();
+        const nextNatures = readNaturesFromStorage();
+        const nextCategories = readRoutineCategoriesFromStorage();
 
-    const routineCategories = ['Routine', 'Development', 'Leadership', 'Learning', 'Writing', 'Namaz', 'Reminder', 'Think'];
+        setSubjects(nextSubjects);
+        setNatures(nextNatures);
+        setRoutineCategories(nextCategories);
+
+        setSubject((prev) => (nextSubjects.includes(prev) ? prev : nextSubjects[0]));
+        setBadge((prev) => (nextNatures.some((n) => n.value === prev) ? prev : nextNatures[0].value));
+        setRoutineCategory((prev) => (nextCategories.includes(prev) ? prev : nextCategories[0]));
+    }, []);
 
     useEffect(() => {
-        if (isOpen) {
-            if (editingTask) {
-                setTaskType('university');
-                setTitle(editingTask.title || '');
-                setSelectedSubject(editingTask.subject || streamlinedSubjects[0]);
-                setBadgeType(editingTask.badge || 'assignment');
-                setTaskDate(editingTask.date || '');
-            } else {
-                setTaskType(initialMode);
-                setTitle('');
-                setSelectedSubject(streamlinedSubjects[0]);
-                setBadgeType('assignment');
-                setSelectedCategory('Development');
-                const todayFormatted = activeDate || new Date().toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                });
-                setTaskDate(todayFormatted);
-            }
-        }
-    }, [isOpen, initialMode, activeDate, editingTask]);
+        if (!isOpen) return;
 
-    const capitalize = (str) => (str ? str.charAt(0).toUpperCase() + str.slice(1) : '');
+        refreshTaxonomyFromStorage();
+        const nextSubjects = readSubjectsFromStorage();
+        const nextNatures = readNaturesFromStorage();
+        const nextCategories = readRoutineCategoriesFromStorage();
+
+        if (editingTask) {
+            setMode('university');
+            setTitle(editingTask.title || '');
+            setSubject(nextSubjects.includes(editingTask.subject) ? editingTask.subject : nextSubjects[0]);
+            setBadge(
+                nextNatures.some((n) => n.value === editingTask.badge)
+                    ? editingTask.badge
+                    : nextNatures[0].value
+            );
+            setDateStr(formatStandardDate(editingTask.date || calendarDate || initialDate));
+        } else if (calendarDate) {
+            setMode('university');
+            setTitle('');
+            setSubject(nextSubjects[0]);
+            setBadge(nextNatures[0].value);
+            setRoutineCategory(nextCategories[0]);
+            setDateStr(formatStandardDate(calendarDate));
+        } else {
+            setMode(initialMode || 'university');
+            setTitle('');
+            setSubject(nextSubjects[0]);
+            setBadge(nextNatures[0].value);
+            setRoutineCategory(nextCategories[0]);
+            setDateStr(formatStandardDate(initialDate));
+        }
+    }, [isOpen, initialMode, initialDate, calendarDate, editingTask, refreshTaxonomyFromStorage]);
+
+    useEffect(() => {
+        const handleStorage = (e) => {
+            if (
+                !e.key ||
+                e.key === 'focusdesk_uni_subjects' ||
+                e.key === 'focusdesk_uni_natures' ||
+                e.key === 'focusdesk_routine_categories'
+            ) {
+                refreshTaxonomyFromStorage();
+            }
+        };
+        window.addEventListener('storage', handleStorage);
+        return () => window.removeEventListener('storage', handleStorage);
+    }, [refreshTaxonomyFromStorage]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleEsc = (e) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleEsc);
+        return () => window.removeEventListener('keydown', handleEsc);
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+
+    const activeDateContext = calendarDate || dateStr;
+    const normalizedContextDate = normalizeDateKey(activeDateContext);
+
+    const scheduledTasksForDate = activeDateContext
+        ? tasks.filter((t) => {
+            if (!t.date) return false;
+            const current = normalizeDateKey(t.date);
+            return current === normalizedContextDate || current.startsWith(normalizedContextDate);
+        })
+        : [];
+
+    const effectiveMode = calendarDate ? 'university' : mode;
 
     const handleSetToday = () => {
-        const todayFormatted = new Date().toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-        });
-        setTaskDate(todayFormatted);
+        setDateStr(formatStandardDate(new Date()));
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (!title.trim()) return;
+        const trimmedTitle = title.trim();
+        if (!trimmedTitle) return;
 
-        if (taskType === 'university') {
-            const newTask = {
-                id: editingTask ? editingTask.id : Date.now(),
-                subject: selectedSubject,
-                title: title.trim(),
-                badge: badgeType,
-                date: taskDate
-            };
-            if (onSaveUniversityTask) onSaveUniversityTask(newTask, Boolean(editingTask));
-        } else {
-            const newRoutineTask = {
-                id: Date.now(),
-                text: title.trim(),
-                category: selectedCategory,
-                done: false,
-                date: taskDate,
-                repeat: 'none',
-                subtasks: []
-            };
-            if (onSaveRoutineTask) onSaveRoutineTask(newRoutineTask);
+        const formattedDate = formatStandardDate(dateStr);
+
+        if (effectiveMode === 'routine') {
+            if (onSaveRoutineTask) {
+                onSaveRoutineTask({
+                    id: Date.now(),
+                    text: trimmedTitle,
+                    category: routineCategory,
+                    done: false,
+                    date: formattedDate,
+                    subtasks: []
+                });
+            }
+            setTitle('');
+            onClose();
+            return;
         }
 
-        if (!isCalendarMode && !editingTask) {
-            onClose();
-        } else if (isCalendarMode) {
-            setTitle(''); // Clear input for quick consecutive additions on the same day
-        } else {
-            onClose();
+        if (onSaveUniversityTask) {
+            const payload = editingTask
+                ? {
+                    ...editingTask,
+                    subject,
+                    title: trimmedTitle,
+                    badge,
+                    date: formattedDate
+                }
+                : {
+                    id: Date.now(),
+                    subject,
+                    title: trimmedTitle,
+                    badge,
+                    date: formattedDate,
+                    subtasks: []
+                };
+            onSaveUniversityTask(payload, Boolean(editingTask));
         }
+
+        setTitle('');
+        if (!calendarDate || editingTask) onClose();
     };
 
-    if (!isOpen) return null;
-
-    // Filter tasks that match the active calendar date robustly
-    const scheduledTasksForDate = tasks.filter(t => {
-        if (!t.date || !taskDate) return false;
-        const normalize = (str) => str.toLowerCase().replace(/,/g, '').replace(/\s+/g, ' ').trim();
-        return normalize(t.date).includes(normalize(taskDate)) || normalize(taskDate).includes(normalize(t.date));
-    });
+    const getNatureLabel = (value) => {
+        const found = natures.find((n) => n.value === value);
+        if (found) return found.label;
+        return value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Task';
+    };
 
     return (
         <div className="fullscreen-blur-overlay" onClick={onClose}>
-            {isCalendarMode ? (
-                /* Two-Column Split View Modal for Calendar Days */
-                <div className="cal-day-menu-card" onClick={(e) => e.stopPropagation()} style={{ width: 'min(900px, 94vw)', maxWidth: '900px' }}>
-                    <div className="cal-day-menu-header" style={{ borderBottom: '1px solid var(--border-light)', paddingBottom: '16px' }}>
-                        <div className="fab-modal-title" style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                            <GraduationCap size={20} />
-                            <h3>Schedule & Tasks — {taskDate}</h3>
-                        </div>
-                        <button type="button" className="fab-close-btn" onClick={onClose}>
-                            <X size={16} />
-                        </button>
+            <div
+                className={`unified-modal-card ${calendarDate ? 'with-calendar-split' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="unified-modal-header">
+                    <div>
+                        <h3>
+                            {editingTask
+                                ? 'Edit University Task'
+                                : calendarDate
+                                    ? `Tasks & Schedule — ${formatStandardDate(calendarDate)}`
+                                    : 'Create New Item'}
+                        </h3>
+                        {calendarDate && (
+                            <span className="unified-modal-subtitle">
+                                {scheduledTasksForDate.length}{' '}
+                                {scheduledTasksForDate.length === 1 ? 'task' : 'tasks'} scheduled on this date
+                            </span>
+                        )}
                     </div>
 
-                    <div className="cal-day-split-body" style={{ marginTop: '8px' }}>
-                        {/* Left Column: Scheduled Tasks List */}
-                        <div className="cal-day-tasks-column">
-                            <div className="form-group-label">Scheduled Tasks ({scheduledTasksForDate.length})</div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '380px', overflowY: 'auto', paddingRight: '4px' }}>
-                                {scheduledTasksForDate.length === 0 ? (
-                                    <div className="empty-tasks-container" style={{ padding: '40px 16px' }}>
-                                        <p className="empty-tasks-text">No university tasks scheduled for this date.</p>
-                                    </div>
-                                ) : (
-                                    scheduledTasksForDate.map(task => (
-                                        <div key={task.id} className="cal-day-task-item">
-                                            <div style={{ minWidth: 0 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
-                                                    <span className={`badge-pill badge-${task.badge}`} style={{ fontSize: '10px' }}>
-                                                        {capitalize(task.badge)}
+                    <button
+                        type="button"
+                        className="unified-modal-close"
+                        onClick={onClose}
+                        aria-label="Close modal"
+                    >
+                        <X size={16} />
+                    </button>
+                </div>
+
+                <div className={calendarDate ? 'unified-modal-split-body' : 'unified-modal-single-body'}>
+                    {calendarDate && (
+                        <div className="unified-scheduled-column">
+                            <div className="unified-field-label">
+                                Scheduled on {formatStandardDate(calendarDate)}
+                            </div>
+
+                            {scheduledTasksForDate.length === 0 ? (
+                                <div className="unified-empty-list">
+                                    <p>No tasks scheduled for this date.</p>
+                                </div>
+                            ) : (
+                                <div className="unified-scheduled-list">
+                                    {scheduledTasksForDate.map((task) => (
+                                        <div key={task.id} className="unified-scheduled-item">
+                                            <div className="unified-scheduled-info">
+                                                <div className="unified-scheduled-meta">
+                                                    <span className={`badge-pill badge-${task.badge}`}>
+                                                        {getNatureLabel(task.badge)}
                                                     </span>
-                                                    <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)' }}>
+                                                    <span className="unified-scheduled-subject">
                                                         {task.subject}
                                                     </span>
                                                 </div>
-                                                <div style={{ fontSize: '12.5px', fontWeight: 750, color: 'var(--text-heading)' }}>
-                                                    {task.title}
-                                                </div>
+                                                <div className="unified-scheduled-title">{task.title}</div>
                                             </div>
 
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                                            <div className="unified-scheduled-actions">
                                                 {onMarkDone && (
                                                     <button
                                                         type="button"
-                                                        className="mark-done-btn"
-                                                        onClick={() => onMarkDone(task)}
+                                                        className="unified-icon-btn complete"
+                                                        onClick={(e) => onMarkDone(task, e)}
                                                         title="Mark Done"
                                                     >
                                                         <Check size={14} />
@@ -174,7 +370,7 @@ export default function UnifiedTaskModal({
                                                 {onDeleteTask && (
                                                     <button
                                                         type="button"
-                                                        className="delete-task-btn"
+                                                        className="unified-icon-btn delete"
                                                         onClick={() => onDeleteTask(task.id)}
                                                         title="Delete Task"
                                                     >
@@ -183,195 +379,144 @@ export default function UnifiedTaskModal({
                                                 )}
                                             </div>
                                         </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Right Column: Task Creation Form (University Only) */}
-                        <form onSubmit={handleSubmit} className="fab-form" style={{ gap: '10px' }}>
-                            <div className="form-group-label">Select Subject</div>
-                            <div className="fab-subject-pills">
-                                {streamlinedSubjects.map((sub) => (
-                                    <button
-                                        key={sub}
-                                        type="button"
-                                        className={`subject-pill-option ${selectedSubject === sub ? 'active' : ''}`}
-                                        onClick={() => setSelectedSubject(sub)}
-                                        style={{ fontSize: '10px', padding: '4px 8px' }}
-                                    >
-                                        {sub}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <div className="form-group-label" style={{ marginTop: '4px' }}>Task Title</div>
-                            <input
-                                type="text"
-                                placeholder="Enter task title..."
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                required
-                                className="fab-input"
-                                autoFocus
-                            />
-
-                            <div className="form-group-label" style={{ marginTop: '4px' }}>
-                                <span>Schedule Date</span>
-                                <button type="button" className="today-quick-btn" onClick={handleSetToday}>Today</button>
-                            </div>
-
-                            <div className="fab-datetime-row">
-                                <div className="fab-date-picker-wrap" style={{ width: '100%' }}>
-                                    <Calendar size={14} className="date-icon" />
-                                    <input
-                                        type="text"
-                                        value={taskDate}
-                                        onChange={(e) => setTaskDate(e.target.value)}
-                                        required
-                                        className="fab-date-input"
-                                    />
+                                    ))}
                                 </div>
-                            </div>
-
-                            <div className="form-group-label" style={{ marginTop: '4px' }}>Nature of Task</div>
-                            <div className="badge-selector">
-                                {universityBadgeTypes.map((b) => (
-                                    <button
-                                        key={b}
-                                        type="button"
-                                        className={`badge-option ${badgeType === b ? 'selected-' + b : ''}`}
-                                        onClick={() => setBadgeType(b)}
-                                        style={{ fontSize: '10px', padding: '4px 8px' }}
-                                    >
-                                        {capitalize(b)}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <button type="submit" className="fab-submit-btn" style={{ marginTop: '10px' }}>
-                                <CheckSquare size={16} /> Save Task
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            ) : (
-                /* Standard Single-Column FAB Modal */
-                <div className="fab-modal-card" onClick={(e) => e.stopPropagation()}>
-                    <div className="fab-modal-header">
-                        <div className="fab-modal-title">
-                            <CheckSquare size={18} />
-                            <h3>{editingTask ? 'Edit University Task' : 'Create New Task'}</h3>
+                            )}
                         </div>
-                        <button type="button" className="fab-close-btn" onClick={onClose}>
-                            <X size={16} />
-                        </button>
-                    </div>
+                    )}
 
-                    <form onSubmit={handleSubmit} className="fab-form">
-                        {!editingTask && (
-                            <div className="unified-mode-selector">
+                    <form onSubmit={handleSubmit} className="unified-modal-form">
+                        {!editingTask && !calendarDate && (
+                            <div className="unified-mode-switch">
                                 <button
                                     type="button"
-                                    className={`unified-mode-btn ${taskType === 'university' ? 'active' : ''}`}
-                                    onClick={() => setTaskType('university')}
+                                    className={`unified-mode-btn ${mode === 'university' ? 'active' : ''}`}
+                                    onClick={() => setMode('university')}
                                 >
-                                    <GraduationCap size={15} /> University Task
+                                    <GraduationCap size={15} />
+                                    <span>University Task</span>
                                 </button>
                                 <button
                                     type="button"
-                                    className={`unified-mode-btn ${taskType === 'routine' ? 'active' : ''}`}
-                                    onClick={() => setTaskType('routine')}
+                                    className={`unified-mode-btn ${mode === 'routine' ? 'active' : ''}`}
+                                    onClick={() => setMode('routine')}
                                 >
-                                    <Sparkles size={15} /> Daily Routine Task
+                                    <Repeat size={15} />
+                                    <span>Daily Routine Task</span>
                                 </button>
                             </div>
                         )}
 
-                        <div className="form-group-label" style={{ marginTop: '12px' }}>Title</div>
-                        <input
-                            type="text"
-                            placeholder="Enter task title..."
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            required
-                            className="fab-input"
-                            autoFocus
-                        />
+                        <div className="unified-field-group">
+                            <label className="unified-field-label">Title</label>
+                            <input
+                                type="text"
+                                className="unified-text-input"
+                                placeholder={
+                                    effectiveMode === 'routine'
+                                        ? 'e.g., Revise calculus notes or Fajr & evening walk...'
+                                        : 'e.g., Lab 4 report or Chapter 3 quiz...'
+                                }
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                required
+                                autoFocus
+                            />
+                        </div>
 
-                        {taskType === 'university' ? (
+                        <div className="unified-field-group">
+                            <div className="unified-field-label-row">
+                                <label className="unified-field-label">Date</label>
+                                <button
+                                    type="button"
+                                    className="unified-today-btn"
+                                    onClick={handleSetToday}
+                                >
+                                    Today
+                                </button>
+                            </div>
+                            <div className="unified-date-input-wrap">
+                                <CalendarIcon size={14} className="unified-date-icon" />
+                                <input
+                                    type="text"
+                                    className="unified-date-input"
+                                    value={dateStr}
+                                    onChange={(e) => setDateStr(e.target.value)}
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        {effectiveMode === 'university' ? (
                             <>
-                                <div className="form-group-label" style={{ marginTop: '12px' }}>Select Subject</div>
-                                <div className="fab-subject-pills">
-                                    {streamlinedSubjects.map((sub) => (
-                                        <button
-                                            key={sub}
-                                            type="button"
-                                            className={`subject-pill-option ${selectedSubject === sub ? 'active' : ''}`}
-                                            onClick={() => setSelectedSubject(sub)}
-                                        >
-                                            {sub}
-                                        </button>
-                                    ))}
+                                <div className="unified-field-group">
+                                    <label className="unified-field-label">Subject</label>
+                                    <div className="unified-pill-grid">
+                                        {subjects.map((sub) => (
+                                            <button
+                                                key={sub}
+                                                type="button"
+                                                className={`unified-choice-pill ${subject === sub ? 'active' : ''}`}
+                                                onClick={() => setSubject(sub)}
+                                            >
+                                                {sub}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
 
-                                <div className="form-group-label" style={{ marginTop: '12px' }}>Nature of Task</div>
-                                <div className="badge-selector">
-                                    {universityBadgeTypes.map((b) => (
-                                        <button
-                                            key={b}
-                                            type="button"
-                                            className={`badge-option ${badgeType === b ? 'selected-' + b : ''}`}
-                                            onClick={() => setBadgeType(b)}
-                                        >
-                                            {capitalize(b)}
-                                        </button>
-                                    ))}
+                                <div className="unified-field-group">
+                                    <label className="unified-field-label">Nature of Task</label>
+                                    <div className="unified-pill-grid">
+                                        {natures.map((nat) => (
+                                            <button
+                                                key={nat.value}
+                                                type="button"
+                                                className={`unified-choice-pill nature-pill-${nat.value} ${badge === nat.value ? 'active' : ''}`}
+                                                onClick={() => setBadge(nat.value)}
+                                            >
+                                                {nat.label}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
                             </>
                         ) : (
-                            <>
-                                <div className="form-group-label" style={{ marginTop: '12px' }}>Routine Category</div>
-                                <div className="fab-subject-pills">
+                            <div className="unified-field-group">
+                                <label className="unified-field-label">Routine Category</label>
+                                <div className="unified-pill-grid">
                                     {routineCategories.map((cat) => (
                                         <button
                                             key={cat}
                                             type="button"
-                                            className={`subject-pill-option ${selectedCategory === cat ? 'active' : ''}`}
-                                            onClick={() => setSelectedCategory(cat)}
+                                            className={`unified-choice-pill ${routineCategory === cat ? 'active' : ''}`}
+                                            onClick={() => setRoutineCategory(cat)}
                                         >
                                             {cat}
                                         </button>
                                     ))}
                                 </div>
-                            </>
+                            </div>
                         )}
 
-                        <div className="form-group-label" style={{ marginTop: '12px' }}>
-                            <span>Schedule Date</span>
-                            <button type="button" className="today-quick-btn" onClick={handleSetToday}>Today</button>
+                        <div className="unified-modal-footer">
+                            <button type="button" className="unified-cancel-btn" onClick={onClose}>
+                                Cancel
+                            </button>
+                            <button type="submit" className="unified-submit-btn">
+                                <Plus size={16} />
+                                <span>
+                                    {editingTask
+                                        ? 'Save Changes'
+                                        : effectiveMode === 'routine'
+                                            ? 'Add Routine Task'
+                                            : 'Save Task'}
+                                </span>
+                            </button>
                         </div>
-
-                        <div className="fab-datetime-row">
-                            <div className="fab-date-picker-wrap" style={{ width: '100%' }}>
-                                <Calendar size={14} className="date-icon" />
-                                <input
-                                    type="text"
-                                    value={taskDate}
-                                    onChange={(e) => setTaskDate(e.target.value)}
-                                    required
-                                    className="fab-date-input"
-                                    placeholder="Dec 4, 2026"
-                                />
-                            </div>
-                        </div>
-
-                        <button type="submit" className="fab-submit-btn" style={{ marginTop: '16px' }}>
-                            <CheckSquare size={16} /> {editingTask ? 'Update Task' : 'Save Task'}
-                        </button>
                     </form>
                 </div>
-            )}
+            </div>
         </div>
     );
 }

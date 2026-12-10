@@ -1,15 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, CalendarDays, Clock } from 'lucide-react';
-import { useSplitTextReveal } from '../animations/useTextAnimations';
 import './GreetingBanner.css';
 
-export default function GreetingBanner() {
+const USER_NAME = 'Muhammad Abdullah s/o Awlia Khan';
+const AFTER_CURTAIN_DELAY_MS = 1200;
+
+export default function GreetingBanner({ curtainLiftCount = 0 }) {
     const [greeting, setGreeting] = useState('');
     const [currentTime, setCurrentTime] = useState('');
     const [currentDate, setCurrentDate] = useState('');
+    const [animating, setAnimating] = useState(false);
+    const [runId, setRunId] = useState(0);
 
-    const headingRef = useRef(null);
-    const quoteRef = useRef(null);
+    const lastHandledLiftRef = useRef(null);
 
     // Update greeting based on time of day
     useEffect(() => {
@@ -28,6 +31,23 @@ export default function GreetingBanner() {
         const interval = setInterval(updateGreeting, 60000);
         return () => clearInterval(interval);
     }, []);
+
+    // Run ONCE after a delay each time the page curtain lifts
+    useEffect(() => {
+        if (lastHandledLiftRef.current === curtainLiftCount) return;
+        lastHandledLiftRef.current = curtainLiftCount;
+
+        setAnimating(false);
+
+        const timer = setTimeout(() => {
+            setRunId((id) => id + 1);
+            requestAnimationFrame(() => {
+                setAnimating(true);
+            });
+        }, AFTER_CURTAIN_DELAY_MS);
+
+        return () => clearTimeout(timer);
+    }, [curtainLiftCount]);
 
     // Keep the real date and time updated every second
     useEffect(() => {
@@ -57,11 +77,8 @@ export default function GreetingBanner() {
         return () => clearInterval(interval);
     }, []);
 
-    // Animate text reveal securely using GSAP hook
-    useSplitTextReveal(headingRef, greeting, { stagger: 0.025, delay: 0.2 });
-
     return (
-        <div className="greeting-banner-container animate-fade banner-fade">
+        <div className="greeting-banner-container">
             <div className="greeting-content">
                 {/* Greeting */}
                 <div className="greeting-left">
@@ -72,15 +89,17 @@ export default function GreetingBanner() {
 
                     <span className="greeting-text">
                         <span
-                            ref={headingRef}
-                            className="greeting-animated-text"
-                            style={{ display: 'inline-block' }}
+                            key={`greeting-${runId}`}
+                            className={`greeting-underline-target ${animating ? 'is-animating' : ''}`}
                         >
                             {greeting}
                         </span>
                         {'! '}
-                        <strong className="greeting-user-name">
-                            Muhammad Abdullah s/o Awlia Khan
+                        <strong
+                            key={`name-${runId}`}
+                            className={`greeting-user-name ${animating ? 'is-border-animating' : ''}`}
+                        >
+                            {USER_NAME}
                         </strong>
                     </span>
                 </div>

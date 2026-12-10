@@ -63,11 +63,15 @@
     font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
-    transition: background 150ms ease;
+    transition: background-color 150ms ease, transform 120ms ease;
 }
 
 .delete-btn-cancel:hover {
     background: var(--bg-hover);
+}
+
+.delete-btn-cancel:active {
+    transform: scale(0.97);
 }
 
 .delete-btn-confirm {
@@ -79,10 +83,20 @@
     font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
-    transition: opacity 150ms ease, transform 150ms ease;
+    transition: opacity 150ms ease, transform 130ms ease;
 }
 
 .delete-btn-confirm:hover {
     opacity: 0.92;
     transform: translateY(-1px);
+}
+
+.delete-btn-confirm:active {
+    transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .delete-modal-card {
+        animation: none !important;
+    }
 }

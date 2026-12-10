@@ -1,0 +1,279 @@
+/* =========================================================
+   FOCUSDESK TEXT COMMANDS — CYBER-MINIMALIST STYLESHEET
+========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap');
+
+.fd-cmd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 11vh 20px 24px;
+    background: rgba(5, 7, 12, 0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: fdBackdropIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fdBackdropIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.fd-cmd-window {
+    position: relative;
+    width: 100%;
+    max-width: 780px;
+    padding: 20px;
+    border-radius: 18px;
+    background: linear-gradient(155deg, rgba(16, 21, 32, 0.96), rgba(9, 12, 19, 0.98));
+    color: #f8fafc;
+    border: 1.5px solid rgba(99, 102, 241, 0.45);
+    box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.65),
+        0 0 36px rgba(99, 102, 241, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    animation: fdWindowPop 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fd-cmd-window--light {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.97), rgba(248, 250, 252, 0.99));
+    color: #0f172a;
+    border-color: rgba(79, 70, 229, 0.3);
+    box-shadow:
+        0 24px 64px rgba(15, 23, 42, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+@keyframes fdWindowPop {
+    from {
+        opacity: 0;
+        transform: translateY(-18px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Header & Prompt Branding */
+.fd-cmd-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 8px 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    font-family: 'Fira Code', monospace;
+    font-size: 12px;
+}
+
+.fd-cmd-prompt-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+.fd-cmd-prompt-prefix {
+    color: #eab308;
+}
+
+.fd-cmd-prompt-arrows {
+    color: #10b981;
+    font-weight: 700;
+}
+
+.fd-cmd-intent-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(99, 102, 241, 0.16);
+    color: #818cf8;
+}
+
+/* CLI Input Box with Generous Inner Padding */
+.fd-cmd-input-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.fd-cmd-window--light .fd-cmd-input-box {
+    background: rgba(15, 23, 42, 0.03);
+    border-color: rgba(15, 23, 42, 0.12);
+}
+
+.fd-cmd-input-box:focus-within {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.fd-cmd-input {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font-family: 'Fira Code', monospace;
+    font-size: 15px;
+    line-height: 1.5;
+    caret-color: #10b981;
+}
+
+.fd-cmd-input::placeholder {
+    color: rgba(148, 163, 184, 0.65);
+}
+
+.fd-cmd-ghost {
+    position: pointer-events;
+    pointer-events: none;
+    font-family: 'Fira Code', monospace;
+    font-size: 15px;
+    color: rgba(148, 163, 184, 0.42);
+    white-space: pre;
+}
+
+/* Extracted NLP Entity Chips */
+.fd-cmd-entities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 0 4px;
+}
+
+.fd-cmd-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: 'Fira Code', monospace;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.fd-cmd-chip--subject {
+    background: rgba(99, 102, 241, 0.15);
+    color: #a5b4fc;
+}
+
+.fd-cmd-chip--badge {
+    background: rgba(16, 185, 129, 0.15);
+    color: #6ee7b7;
+}
+
+.fd-cmd-chip--date {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fcd34d;
+}
+
+/* Suggestions List */
+.fd-cmd-suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 14px;
+    padding: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.fd-cmd-window--light .fd-cmd-suggestions {
+    background: rgba(15, 23, 42, 0.02);
+    border-color: rgba(15, 23, 42, 0.08);
+}
+
+.fd-cmd-suggestion-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-family: 'Fira Code', monospace;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 140ms ease;
+}
+
+.fd-cmd-suggestion-item:hover,
+.fd-cmd-suggestion-item--active {
+    background: rgba(99, 102, 241, 0.18);
+}
+
+/* Status & Footer */
+.fd-cmd-feedback {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.fd-cmd-feedback--success {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.fd-cmd-feedback--error {
+    background: rgba(244, 63, 94, 0.14);
+    color: #fb7185;
+    border: 1px solid rgba(244, 63, 94, 0.28);
+}
+
+.fd-cmd-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 10px 6px 2px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 11px;
+    opacity: 0.78;
+}
+
+.fd-cmd-footer kbd {
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: 'Fira Code', monospace;
+    font-size: 10.5px;
+    background: rgba(148, 163, 184, 0.16);
+}

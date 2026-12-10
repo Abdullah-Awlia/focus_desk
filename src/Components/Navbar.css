@@ -3,7 +3,6 @@
    Premium • Minimal • Smooth
 ========================================================= */
 
-
 /* =========================================================
    01. NAVBAR CONTAINER
 ========================================================= */
@@ -19,7 +18,6 @@
         box-shadow 220ms ease;
 }
 
-
 /* =========================================================
    02. NAVBAR INNER
 ========================================================= */
@@ -32,8 +30,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 20px;
+    box-sizing: border-box;
 }
-
 
 /* =========================================================
    03. BRAND
@@ -42,15 +40,10 @@
 .navbar-brand {
     display: flex;
     align-items: center;
-
     gap: 10px;
-
     flex-shrink: 0;
-
     cursor: pointer;
-
     text-decoration: none;
-
     transition:
         opacity 180ms ease,
         transform 220ms var(--ease-standard);
@@ -64,27 +57,19 @@
     transform: scale(0.98);
 }
 
-
 /* Brand Badge */
 
 .brand-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     padding: 4px 8px;
-
     background: var(--text-heading);
-
     color: var(--text-inverse);
-
     font-size: 11px;
     font-weight: 800;
-
     letter-spacing: -0.025em;
-
     border-radius: 6px;
-
     transition:
         transform 220ms var(--ease-standard),
         background-color 180ms ease;
@@ -94,21 +79,15 @@
     transform: rotate(0deg);
 }
 
-
 /* Brand Title */
 
 .brand-title {
     color: var(--text-heading);
-
     font-size: 15px;
-
     font-weight: 800;
-
     letter-spacing: -0.045em;
-
     white-space: nowrap;
 }
-
 
 /* =========================================================
    04. NAVIGATION TABS
@@ -117,20 +96,13 @@
 .navbar-tabs {
     display: flex;
     align-items: center;
-
     gap: 3px;
-
     padding: 8px 4px;
-
     background: var(--bg-subtle);
-
     border: 1px solid var(--border-light);
-
     border-radius: var(--radius-md);
-
     flex-shrink: 0;
 }
-
 
 /* =========================================================
    05. NAV TAB BUTTON
@@ -138,37 +110,22 @@
 
 .nav-tab-btn {
     position: relative;
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     gap: 7px;
-
     padding: 4px 10px;
-
     border: 1px solid transparent;
-
     border-radius: var(--radius-sm);
-
     background: transparent;
-
     color: var(--text-muted);
-
     font-family: inherit;
-
     font-size: 11px;
-
     font-weight: 700;
-
     line-height: 1.4;
-
     white-space: nowrap;
-
     cursor: pointer;
-
     -webkit-tap-highlight-color: transparent;
-
     transition:
         color 180ms ease,
         background-color 180ms ease,
@@ -177,55 +134,33 @@
         transform 140ms ease;
 }
 
-
-/* Hover */
-
 .nav-tab-btn:hover {
     color: var(--text-heading);
-
     background: rgba(255, 255, 255, 0.65);
 }
 
-
-/* Active */
-
 .nav-tab-btn.active {
     background: var(--bg-card);
-
     color: var(--text-heading);
-
     border-color: rgba(226, 232, 240, 0.7);
-
     box-shadow:
         0 1px 2px rgba(15, 23, 42, 0.045),
         0 2px 5px rgba(15, 23, 42, 0.025);
 }
 
-
-/* Active Hover */
-
 .nav-tab-btn.active:hover {
     background: var(--bg-card);
-
     color: var(--text-heading);
 }
-
-
-/* Click Feedback */
 
 .nav-tab-btn:active {
     transform: scale(0.97);
 }
 
-
-/* Focus */
-
 .nav-tab-btn:focus-visible {
     outline: 2px solid var(--accent-primary);
-
     outline-offset: 2px;
 }
-
 
 /* =========================================================
    06. BASKET TAB
@@ -233,43 +168,26 @@
 
 .basket-tab-btn {
     position: relative;
-
     margin-left: 3px;
-
     padding-left: 13px;
-
     border-left: 1px solid var(--border-color);
-
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
-
-
-/* Basket Badge */
 
 .basket-badge-count {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     min-width: 17px;
     height: 17px;
-
     padding: 0 5px;
-
     background: var(--text-heading);
-
     color: var(--text-inverse);
-
     font-size: 9px;
-
     font-weight: 800;
-
     line-height: 1;
-
     border-radius: var(--radius-full);
-
     font-variant-numeric: tabular-nums;
-
     transition:
         background-color 180ms ease,
         transform 180ms var(--ease-standard);
@@ -279,7 +197,6 @@
     transform: scale(1.04);
 }
 
-
 /* =========================================================
    07. NAVBAR RIGHT
 ========================================================= */
@@ -288,14 +205,10 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-
     gap: 12px;
-
     flex-shrink: 0;
-
     min-width: 0;
 }
-
 
 /* =========================================================
    08. NAMAZ LIVE WIDGET
@@ -305,19 +218,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-
     gap: 12px;
-
     padding: 9px 14px;
-
     background: var(--bg-card);
-
-    border: 1px solid var(--border-light);
-
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-full);
     white-space: nowrap;
-
-    border-color: var(--border-color);
     box-shadow: var(--shadow-md);
     transition:
         border-color 200ms ease,
@@ -325,25 +231,20 @@
         box-shadow 220ms var(--ease-standard);
 }
 
-
 /* =========================================================
    09. LIVE INDICATOR
 ========================================================= */
 
 .glow-dot {
     position: relative;
-
     width: 8px;
     height: 8px;
     background: #22c55e;
-
     border-radius: var(--radius-full);
-
     box-shadow:
         0 0 0 3px rgba(34, 197, 94, 0.09),
         0 0 8px rgba(34, 197, 94, 0.2);
 }
-
 
 /* =========================================================
    10. NAMAZ INLINE ITEM
@@ -351,14 +252,11 @@
 
 .namaz-inline-item {
     display: flex;
-    align-items: end;
-    justify-content: start;
-
+    align-items: flex-end;
+    justify-content: flex-start;
     gap: 6px;
-
     min-width: 0;
 }
-
 
 /* =========================================================
    11. NAMAZ LABEL
@@ -366,14 +264,10 @@
 
 .namaz-label {
     color: var(--text-muted);
-
     font-size: 10px;
-
     font-weight: 700;
-
     letter-spacing: 0.015em;
 }
-
 
 /* =========================================================
    12. PRAYER NAME
@@ -381,14 +275,10 @@
 
 .namaz-name {
     color: var(--text-heading);
-
     font-size: 12px;
-
     font-weight: 800;
-
     letter-spacing: -0.025em;
 }
-
 
 /* =========================================================
    13. PRAYER TIME
@@ -396,16 +286,11 @@
 
 .namaz-time {
     color: var(--text-muted);
-
     font-size: 10px;
-
     font-weight: 500;
-
     font-variant-numeric: tabular-nums;
-
     letter-spacing: -0.01em;
 }
-
 
 /* =========================================================
    14. COUNTDOWN
@@ -413,16 +298,11 @@
 
 .namaz-timer {
     color: #e87979;
-
     font-size: 11px;
-
     font-weight: 800;
-
     font-variant-numeric: tabular-nums;
-
     letter-spacing: -0.025em;
 }
-
 
 /* =========================================================
    15. VERTICAL DIVIDER
@@ -431,22 +311,17 @@
 .namaz-divider {
     width: 1px;
     height: 17px;
-
     flex-shrink: 0;
-
     background: var(--border-color);
 }
-
 
 /* =========================================================
    16. RESPONSIVE — TABLET
 ========================================================= */
 
 @media (max-width: 1100px) {
-
     .navbar-inner {
         gap: 16px;
-
         padding: 11px 20px;
     }
 
@@ -456,9 +331,7 @@
 
     .nav-tab-btn {
         padding: 7px 10px;
-
         gap: 5px;
-
         font-size: 10px;
     }
 
@@ -468,7 +341,6 @@
 
     .namaz-live-widget {
         gap: 8px;
-
         padding: 8px 11px;
     }
 
@@ -488,19 +360,15 @@
     .namaz-timer {
         font-size: 10px;
     }
-
 }
-
 
 /* =========================================================
    17. RESPONSIVE — SMALL TABLET
 ========================================================= */
 
 @media (max-width: 900px) {
-
     .navbar-inner {
         flex-wrap: wrap;
-
         gap: 12px;
     }
 
@@ -510,19 +378,14 @@
 
     .navbar-right {
         order: 2;
-
         margin-left: auto;
     }
 
     .navbar-tabs {
         order: 3;
-
         width: 100%;
-
         justify-content: flex-start;
-
         overflow-x: auto;
-
         scrollbar-width: none;
     }
 
@@ -533,19 +396,15 @@
     .nav-tab-btn {
         flex-shrink: 0;
     }
-
 }
-
 
 /* =========================================================
    18. RESPONSIVE — MOBILE
 ========================================================= */
 
 @media (max-width: 600px) {
-
     .navbar-inner {
         padding: 10px 14px;
-
         gap: 10px;
     }
 
@@ -555,25 +414,21 @@
 
     .brand-badge {
         padding: 4px 7px;
-
         font-size: 10px;
     }
 
     .navbar-tabs {
         padding: 3px;
-
         border-radius: var(--radius-sm);
     }
 
     .nav-tab-btn {
         padding: 8px 11px;
-
         font-size: 10px;
     }
 
     .namaz-live-widget {
         gap: 7px;
-
         padding: 7px 9px;
     }
 
@@ -589,16 +444,13 @@
     .namaz-timer {
         font-size: 9px;
     }
-
 }
-
 
 /* =========================================================
    19. RESPONSIVE — VERY SMALL MOBILE
 ========================================================= */
 
 @media (max-width: 400px) {
-
     .navbar-inner {
         padding: 9px 10px;
     }
@@ -617,7 +469,6 @@
 
     .namaz-live-widget {
         gap: 6px;
-
         padding: 6px 8px;
     }
 
@@ -632,9 +483,7 @@
     .nav-tab-btn {
         padding: 7px 9px;
     }
-
 }
-
 
 /* =========================================================
    20. REDUCED MOTION
@@ -650,5 +499,30 @@
     .namaz-live-widget {
         transition: none;
     }
+}
 
+/* AI Command Navbar Trigger */
+.ai-navbar-trigger {
+    margin-left: 4px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-heading);
+    font-weight: 800;
+}
+
+.ai-navbar-trigger:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.navbar-container,
+.navbar-container * {
+    backface-visibility: hidden;
+}
+
+.navbar-container svg {
+    flex-shrink: 0;
+    display: block;
+    transform: translateZ(0);
+    transition: none !important;
 }

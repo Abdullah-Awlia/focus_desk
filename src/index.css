@@ -1,21 +1,21 @@
-/* Import your chosen font from Google Fonts */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap');
 @import './animations/liveAnimations.css';
 
 /* =========================================================
    FOCUSDESK — GLOBAL DESIGN SYSTEM & TOKENS
-   Premium • Minimal • Soft • Responsive
+   Soft • Symmetrical • Structured • No Horizontal Scroll
 ========================================================= */
 
 :root {
-    --bg-main: #f8fafc;
+    --bg-main: #f6f8fb;
     --bg-card: #ffffff;
-    --bg-subtle: #f5f7f9;
-    --bg-hover: #e2e8f0;
+    --bg-subtle: #f1f5f9c7;
+    --bg-hover: #e8eef5;
     --bg-active: #eef2ff;
 
     --border-color: #e2e8f0;
-    --border-light: #f1f5f9;
+    --border-light: #edf2f7;
     --border-strong: #cbd5e1;
 
     --text-heading: #0f172a;
@@ -27,14 +27,13 @@
     --accent-primary: #4f46e5;
     --accent-hover: #4338ca;
     --accent-active: #3730a3;
-    --accent-soft: rgba(79, 70, 229, 0.1);
+    --accent-soft: rgba(79, 70, 229, 0.09);
     --accent-border: #818cf8;
 
     --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-sm: 0 4px 6px -1px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 10px 15px -3px rgba(15, 23, 42, 0.08);
-    --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.1);
-    --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.035), 0 4px 12px rgba(15, 23, 42, 0.025);
+    --shadow-sm: 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 10px 20px -4px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 18px 32px -6px rgba(15, 23, 42, 0.12);
 
     --radius-sm: 6px;
     --radius-md: 10px;
@@ -47,58 +46,32 @@
 }
 
 [data-theme="dark"] {
-    --bg-main: #121214;
-    --bg-card: #1e1e24;
-    --bg-subtle: #25252b;
-    --bg-hover: #2f2f38;
-    --bg-active: #262630;
+    --bg-main: #121215;
+    --bg-card: #1b1b20;
+    --bg-subtle: #232329;
+    --bg-hover: #2c2c34;
+    --bg-active: #25252e;
 
-    --border-color: #2a2a32;
-    --border-light: #222228;
-    --border-strong: #3f3f4a;
+    --border-color: #2b2b34;
+    --border-light: #23232b;
+    --border-strong: #3e3e4a;
 
-    --text-heading: #e2e2e8;
-    --text-body: #c5c5ce;
-    --text-muted: #9898a4;
-    --text-subtle: #6e6e7d;
-    --text-inverse: #121214;
+    --text-heading: #e6e6ec;
+    --text-body: #c4c4cf;
+    --text-muted: #9696a4;
+    --text-subtle: #6d6d7b;
+    --text-inverse: #121215;
 
-    --accent-primary: #000000;
-    --accent-hover: #18191b;
-    --accent-active: #222225;
-    --accent-soft: rgba(124, 124, 255, 0.12);
-    --accent-border: #242439;
-
-    --badge-assignment-bg: rgba(59, 130, 246, 0.15);
-    --badge-assignment-txt: #93c4fdc7;
-    --badge-quiz-bg: rgba(168, 85, 247, 0.15);
-    --badge-quiz-txt: #d8b4fec6;
-    --badge-revise-bg: rgba(245, 158, 11, 0.15);
-    --badge-revise-txt: #fddf47bd;
-    --badge-exam-bg: rgba(239, 68, 68, 0.15);
-    --badge-exam-txt: #fca5a5c0;
-    --badge-reminder-bg: rgba(14, 165, 233, 0.15);
-    --badge-reminder-txt: #7dd4fccd;
-    --badge-presentation-bg: rgba(13, 148, 136, 0.15);
-    --badge-presentation-txt: #5eead5b9;
-    --badge-project-bg: rgba(14, 165, 233, 0.15);
-    --badge-project-txt: #7dd4fcc9;
-    --badge-lab-bg: rgba(16, 185, 129, 0.15);
-    --badge-lab-txt: #6ee7b7d1;
+    --accent-primary: #6366f1;
+    --accent-hover: #4f46e5;
+    --accent-active: #4338ca;
+    --accent-soft: rgba(99, 102, 241, 0.14);
+    --accent-border: #4f46e5;
 
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-    --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.55);
-}
-
-/* Prevent text from darkening to near-black on hover in dark mode */
-[data-theme="dark"] a:hover,
-[data-theme="dark"] button:hover,
-[data-theme="dark"] .task-item-card:hover *,
-[data-theme="dark"] .filter-pill:hover,
-[data-theme="dark"] .subject-pill-option:hover {
-    color: var(--text-heading) !important;
+    --shadow-sm: 0 4px 10px -2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 20px -4px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 18px 32px -6px rgba(0, 0, 0, 0.55);
 }
 
 *,
@@ -107,7 +80,27 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html,
+body,
+#root,
+.app-root-container {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 html {
@@ -118,35 +111,105 @@ html {
 
 body {
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.55;
     color: var(--text-body);
     background-color: var(--bg-main);
-    min-height: 100vh;
-    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
 }
 
-#root {
+.app-workspace-shell {
     min-height: 100vh;
-    background: transparent;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
 }
 
-/* Bulletproof Fullscreen Blur Overlay */
+.page-content-shell {
+    padding: 6px 16px 16px 16px;
+    height: 79vh;
+    max-height: 79vh;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.page-content-shell>* {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-height: 100%;
+}
+
+/* Uniform Page Height Above Closed Done Basket Drawer */
+.dashboard-container,
+.calendar-page-container,
+.timetable-page-container,
+.course-outline-container,
+.academic-view-container {
+    width: 100%;
+    height: calc(100vh - var(--navbar-height, 56px) - var(--greeting-height, 64px) - 1vh);
+    min-height: 0;
+    max-height: calc(100vh - var(--navbar-height, 56px) - var(--greeting-height, 64px) - 1vh);
+    padding: 6px 8px 16px 8px;
+    margin: 0 auto -3vh auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-container>.card,
+.dashboard-container>.dashboard-split-30-right,
+.dashboard-container>.dashboard-split-fixed,
+.dashboard-container>.dashboard-split-layout,
+.calendar-page-container>.card,
+.calendar-page-container>.master-table-card,
+.timetable-page-container>.card,
+.timetable-page-container>.master-table-card,
+.course-outline-container>.card,
+.academic-view-container>.card,
+.academic-view-container>.master-table-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+}
+
+/* Background Blur & Click Lock When Modals/Drawers Are Open */
+.app-shell-container .sidebar-container,
+.app-shell-container .app-workspace-shell> :not(.fullscreen-blur-overlay):not(.done-basket-drawer):not(.done-drawer-backdrop) {
+    transition: filter 200ms var(--ease-standard), opacity 200ms var(--ease-standard);
+}
+
+.app-shell-container.is-background-blurred .sidebar-container,
+.app-shell-container.is-background-blurred .app-workspace-shell> :not(.fullscreen-blur-overlay):not(.done-basket-drawer):not(.done-drawer-backdrop) {
+    filter: blur(4px);
+    opacity: 0.9;
+    pointer-events: none;
+    user-select: none;
+}
+
 .fullscreen-blur-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    background: rgba(15, 23, 42, 0.55) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    z-index: 999999 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 24px !important;
-    animation: fadeIn 180ms ease both !important;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 999998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    pointer-events: auto;
+    animation: fadeIn 180ms ease both;
+}
+
+[data-theme="dark"] .fullscreen-blur-overlay {
+    background: rgba(0, 0, 0, 0.56);
 }
 
 @keyframes fadeIn {
@@ -159,15 +222,15 @@ body {
     }
 }
 
-/* Custom Scrollbar */
+/* Subtle Scrollbars */
 * {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
 }
 
 ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -179,10 +242,7 @@ body {
     border-radius: var(--radius-full);
 }
 
-/* =========================================================
-   UNIVERSAL INTERACTION & HOVER POLISH
-========================================================= */
-
+/* Interactive Controls & Active States */
 button,
 .nav-tab-btn,
 .filter-pill,
@@ -190,16 +250,15 @@ button,
 .badge-option,
 .semester-pill,
 .cal-nav-btn {
-    gap: 6px;
     cursor: pointer;
     user-select: none;
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 140ms ease, box-shadow 150ms ease;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 130ms ease, box-shadow 150ms ease;
 }
 
 button:active,
 .nav-tab-btn:active,
 .filter-pill:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
 }
 
 .nav-tab-btn {
@@ -232,59 +291,6 @@ button:active,
     border-color: var(--border-strong);
 }
 
-.filter-pill.active,
-.subject-pill-option.active {
-    background: var(--text-heading);
-    color: var(--text-inverse);
-    border-color: var(--text-heading);
-}
-
-.done-basket-drawer,
-.completed-task-card {
-    background: var(--bg-card);
-    color: var(--text-body);
-}
-
-.restore-task-btn {
-    background: var(--bg-card);
-    color: var(--text-heading);
-    border: 1px solid var(--border-color);
-}
-
-.clear-basket-btn {
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.2);
-}
-
-[data-theme="dark"] svg {
-    opacity: 0.9;
-    color: var(--text-body);
-}
-
-[data-theme="dark"] button:hover svg {
-    opacity: 1;
-}
-
-[data-theme="dark"] .done-basket-drawer,
-[data-theme="dark"] .completed-task-card,
-[data-theme="dark"] .completed-task-card * {
-    color: var(--text-body) !important;
-}
-
-[data-theme="dark"] .completed-task-card:hover,
-[data-theme="dark"] .completed-task-card:hover * {
-    color: var(--text-heading) !important;
-    background-color: var(--bg-hover) !important;
-}
-
-[data-theme="dark"] button.active,
-[data-theme="dark"] .nav-tab-btn.active,
-[data-theme="dark"] .filter-pill.active {
-    background-color: var(--accent-primary) !important;
-    color: #ffffff !important;
-    border-color: var(--accent-border) !important;
-}
-
 :root button.active,
 :root .nav-tab-btn.active,
 :root .filter-pill.active,
@@ -294,88 +300,40 @@ button:active,
 :root .day-filter-btn.active,
 :root .section-filter-btn.active,
 :root .timetable-section-pill.active {
-    background-color: #121214 !important;
-    color: #ffffff !important;
-    border-color: #121214 !important;
+    background-color: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
 }
 
-/* =========================================================
-   CONTINUOUS LIVE AMBIENT ANIMATIONS (24/7)
-========================================================= */
-
-@keyframes liveGradientShimmer {
-    0% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
-
-    100% {
-        background-position: 0% 50%;
-    }
+[data-theme="dark"] svg {
+    opacity: 0.92;
 }
 
-.gsap-shimmer-text {
-    background: linear-gradient(110deg, var(--text-heading) 20%, #6366f1 45%, #10b981 55%, var(--text-heading) 80%);
-    background-size: 240% auto;
-    color: transparent;
-    -webkit-background-clip: text;
-    background-clip: text;
-    animation: liveGradientShimmer 7s ease-in-out infinite;
+[data-theme="dark"] button:hover svg {
+    opacity: 1;
 }
 
-@keyframes borderBreath {
-
-    0%,
-    100% {
-        border-color: var(--border-color);
-    }
-
-    50% {
-        border-color: rgba(99, 102, 241, 0.55);
-    }
-}
-
-.gsap-live-border {
-    animation: borderBreath 3.5s ease-in-out infinite;
-}
-
-.gsap-tactile-btn {
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
-}
-
-.gsap-tactile-btn:hover {
-    transform: translateY(-2px);
-}
-
-.gsap-tactile-btn:active {
-    transform: scale(0.95);
-}
-
-/* =========================================================
-   OPTIMIZED TARGETED THEME TRANSITIONS (LAG-FREE)
-========================================================= */
 body,
 .app-shell-container,
 .sidebar-container,
 .navbar-container,
-.landing-container,
-.landing-navbar,
-.hero-architecture-shell,
-.feature-showcase-row,
-.feature-visual-box,
-.landing-cta-card,
-.mock-task-card,
-.mock-week-row,
-.mock-cal-cell,
 .task-item-card,
-.dash-card,
+.google-tasks-container,
 button,
 input,
-select {
-    transition: background-color 250ms ease,
-        color 250ms ease,
-        border-color 250ms ease;
+select,
+textarea {
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -1,139 +1,277 @@
 /* =========================================================
-   UNIFIED TASK MODAL STYLING
+   UNIFIED TASK MODAL & CALENDAR SPLIT FORM STYLING
+   Aligned with FocusDesk Design Tokens
 ========================================================= */
 
-.fab-modal-card {
-    width: min(440px, 92vw);
+.unified-modal-card {
+    width: min(460px, 92vw);
+    max-height: min(86vh, 740px);
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-xl);
-    padding: 26px;
-    box-shadow: 0 25px 50px rgba(15, 23, 42, 0.25);
+    padding: 24px;
+    box-shadow: var(--shadow-lg);
     display: flex;
     flex-direction: column;
     gap: 16px;
-    animation: modalPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    overflow-y: auto;
+    pointer-events: auto;
+    animation: modalPop 200ms var(--ease-out) both;
 }
 
-.fab-modal-header {
+@keyframes modalPop {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.unified-modal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
 }
 
 .fab-modal-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     color: var(--text-heading);
-    font-size: 16px;
-    font-weight: 800;
 }
 
-.fab-close-btn {
+.unified-modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-heading);
+    letter-spacing: -0.015em;
+}
+
+.unified-modal-subtitle {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.unified-modal-close {
     background: var(--bg-subtle);
-    border: 1px solid var(--border-light);
-    border-radius: 50%;
-    width: 28px;
-    height: 28px;
-    display: flex;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--text-muted);
     cursor: pointer;
+    flex-shrink: 0;
 }
 
-.fab-close-btn:hover {
+.unified-modal-close:hover {
     background: var(--bg-hover);
     color: var(--text-heading);
+    border-color: var(--border-strong);
 }
 
-.fab-form {
+.unified-modal-single-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.unified-modal-form {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 0;
 }
 
-.fab-input {
+.unified-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.unified-field-label,
+.unified-field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.unified-text-input {
     width: 100%;
-    padding: 10px 12px;
+    padding: 9px 12px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--text-heading);
     font-size: 13px;
+    font-weight: 600;
     outline: none;
 }
 
-.fab-subject-pills {
+.unified-text-input::placeholder {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.unified-text-input:focus {
+    background: var(--bg-card);
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.unified-pill-grid {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
 }
 
-.today-quick-btn {
+.unified-modal-card.with-calendar-split .unified-pill-grid {
+    font-size: 10.5px;
+}
+
+.unified-choice-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+}
+
+.unified-choice-pill:hover {
+    color: var(--text-heading);
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.unified-choice-pill.active {
+    background-color: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
+}
+
+.unified-today-btn {
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     padding: 2px 8px;
     font-size: 10.5px;
     font-weight: 700;
     color: var(--text-muted);
     cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
 }
 
-.today-quick-btn:hover {
+.unified-today-btn:hover {
     color: var(--text-heading);
     background: var(--bg-hover);
+    border-color: var(--border-strong);
 }
 
-.fab-datetime-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.fab-date-picker-wrap {
+.unified-date-input-wrap {
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    padding: 7px 11px;
 }
 
-.fab-date-input {
+.unified-date-input-wrap:focus-within {
+    background: var(--bg-card);
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.unified-date-icon {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.unified-date-input {
     flex: 1;
+    min-width: 0;
     border: none;
     background: transparent;
     color: var(--text-heading);
     font-size: 12.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
     outline: none;
 }
 
-.fab-submit-btn {
-    width: 100%;
-    display: flex;
+.unified-submit-btn {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 11px;
+    padding: 10px 14px;
     background: var(--text-heading);
     color: var(--text-inverse);
-    border: none;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    font-weight: 700;
+    border: 1px solid var(--text-heading);
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 750;
     cursor: pointer;
-    transition: opacity 150ms ease;
+    margin-top: 4px;
 }
 
-.fab-submit-btn:hover {
+.unified-submit-btn:hover {
     opacity: 0.92;
 }
 
-.unified-mode-selector {
+.unified-cancel-btn {
+    padding: 9px 14px;
+    background: var(--bg-subtle);
+    color: var(--text-body);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.unified-cancel-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+}
+
+.unified-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.unified-mode-switch {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
@@ -158,9 +296,307 @@
     cursor: pointer;
 }
 
+.unified-mode-btn:hover {
+    color: var(--text-heading);
+}
+
 .unified-mode-btn.active {
     background: var(--bg-card);
     color: var(--text-heading);
     border-color: var(--border-color);
     box-shadow: var(--shadow-xs);
+}
+
+/* Calendar Split Modal Specifics */
+.unified-modal-card.with-calendar-split {
+    width: min(920px, 94vw);
+    max-width: 920px;
+    padding: 28px;
+    gap: 18px;
+}
+
+.unified-modal-card.with-calendar-split .unified-modal-header {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.unified-modal-split-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .unified-modal-split-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .unified-modal-card.with-calendar-split {
+        padding: 20px;
+    }
+}
+
+.unified-scheduled-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.unified-scheduled-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 380px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.unified-empty-list {
+    padding: 36px 16px;
+    background: var(--bg-subtle);
+    border: 1.5px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.unified-scheduled-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+}
+
+.unified-scheduled-info {
+    min-width: 0;
+}
+
+.unified-scheduled-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.unified-scheduled-subject {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.unified-scheduled-title {
+    font-size: 12.5px;
+    font-weight: 750;
+    color: var(--text-heading);
+    word-break: break-word;
+}
+
+.unified-scheduled-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.unified-icon-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-body);
+    cursor: pointer;
+}
+
+.unified-icon-btn.complete:hover {
+    color: #16a34a;
+    border-color: #16a34a;
+    background: rgba(22, 163, 74, 0.08);
+}
+
+.unified-icon-btn.delete:hover {
+    color: #dc2626;
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+}
+
+.unified-modal-card.with-calendar-split .unified-modal-form {
+    padding: 16px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+}
+
+/* Pill Shape & Distinct Active Shades for Nature Pills */
+.unified-choice-pill[class*="nature-pill-"] {
+    border-radius: 999px;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.unified-choice-pill.nature-pill-assignment {
+    background: rgba(59, 130, 246, 0.10);
+    color: #2563eb;
+    border-color: rgba(59, 130, 246, 0.25);
+}
+
+.unified-choice-pill.nature-pill-assignment.active {
+    background: rgba(59, 130, 246, 0.24);
+    color: #1d4ed8;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
+}
+
+.unified-choice-pill.nature-pill-quiz {
+    background: rgba(168, 85, 247, 0.10);
+    color: #9333ea;
+    border-color: rgba(168, 85, 247, 0.25);
+}
+
+.unified-choice-pill.nature-pill-quiz.active {
+    background: rgba(168, 85, 247, 0.24);
+    color: #7e22ce;
+    border-color: #9333ea;
+    box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.16);
+}
+
+.unified-choice-pill.nature-pill-revise {
+    background: rgba(217, 119, 6, 0.10);
+    color: #d97706;
+    border-color: rgba(217, 119, 6, 0.25);
+}
+
+.unified-choice-pill.nature-pill-revise.active {
+    background: rgba(217, 119, 6, 0.24);
+    color: #b45309;
+    border-color: #d97706;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.16);
+}
+
+.unified-choice-pill.nature-pill-exam {
+    background: rgba(220, 38, 38, 0.10);
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.25);
+}
+
+.unified-choice-pill.nature-pill-exam.active {
+    background: rgba(220, 38, 38, 0.24);
+    color: #b91c1c;
+    border-color: #dc2626;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16);
+}
+
+.unified-choice-pill.nature-pill-presentation {
+    background: rgba(13, 148, 136, 0.10);
+    color: #0d9488;
+    border-color: rgba(13, 148, 136, 0.25);
+}
+
+.unified-choice-pill.nature-pill-presentation.active {
+    background: rgba(13, 148, 136, 0.24);
+    color: #0f766e;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.16);
+}
+
+.unified-choice-pill.nature-pill-project {
+    background: rgba(14, 165, 233, 0.10);
+    color: #0284c7;
+    border-color: rgba(14, 165, 233, 0.25);
+}
+
+.unified-choice-pill.nature-pill-project.active {
+    background: rgba(14, 165, 233, 0.24);
+    color: #0369a1;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.16);
+}
+
+.unified-choice-pill.nature-pill-lab {
+    background: rgba(16, 185, 129, 0.10);
+    color: #059669;
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+.unified-choice-pill.nature-pill-lab.active {
+    background: rgba(16, 185, 129, 0.24);
+    color: #047857;
+    border-color: #059669;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+}
+
+.unified-choice-pill.nature-pill-seminar {
+    background: rgba(99, 102, 241, 0.10);
+    color: #4f46e5;
+    border-color: rgba(99, 102, 241, 0.25);
+}
+
+.unified-choice-pill.nature-pill-seminar.active {
+    background: rgba(99, 102, 241, 0.24);
+    color: #4338ca;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.16);
+}
+
+.unified-choice-pill.nature-pill-workshop {
+    background: rgba(234, 88, 12, 0.10);
+    color: #ea580c;
+    border-color: rgba(234, 88, 12, 0.25);
+}
+
+.unified-choice-pill.nature-pill-workshop.active {
+    background: rgba(234, 88, 12, 0.24);
+    color: #c2410c;
+    border-color: #ea580c;
+    box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.16);
+}
+
+.unified-choice-pill.nature-pill-reading {
+    background: rgba(101, 163, 13, 0.10);
+    color: #65a30d;
+    border-color: rgba(101, 163, 13, 0.25);
+}
+
+.unified-choice-pill.nature-pill-reading.active {
+    background: rgba(101, 163, 13, 0.24);
+    color: #4d7c0f;
+    border-color: #65a30d;
+    box-shadow: 0 0 0 2px rgba(101, 163, 13, 0.16);
+}
+
+.unified-choice-pill.nature-pill-research {
+    background: rgba(192, 38, 211, 0.10);
+    color: #c026d3;
+    border-color: rgba(192, 38, 211, 0.25);
+}
+
+.unified-choice-pill.nature-pill-research.active {
+    background: rgba(192, 38, 211, 0.24);
+    color: #a21caf;
+    border-color: #c026d3;
+    box-shadow: 0 0 0 2px rgba(192, 38, 211, 0.16);
+}
+
+.unified-choice-pill.nature-pill-practical {
+    background: rgba(2, 132, 199, 0.10);
+    color: #0284c7;
+    border-color: rgba(2, 132, 199, 0.25);
+}
+
+.unified-choice-pill.nature-pill-practical.active {
+    background: rgba(2, 132, 199, 0.24);
+    color: #0369a1;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
 }

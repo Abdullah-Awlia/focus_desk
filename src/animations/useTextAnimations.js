@@ -21,7 +21,6 @@ export function useSplitTextReveal(ref, triggerKey, options = {}) {
         if (!originalText) return;
         el.setAttribute('data-text', originalText);
 
-        // Wrap each character in an inline-block span while preserving spaces
         el.innerHTML = originalText
             .split('')
             .map((char) =>

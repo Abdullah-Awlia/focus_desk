@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LayoutDashboard, Clock, Calendar, Archive } from 'lucide-react';
+import { LayoutDashboard, Clock, Calendar, Archive, Sparkles } from 'lucide-react';
 import './Navbar.css';
 import NamazIndicator from './NamazIndicator';
 
@@ -15,7 +15,9 @@ export default function Navbar({
     activeTab,
     setActiveTab,
     onToggleDoneBasket,
-    completedCount
+    completedCount,
+    onOpenAICommand,
+    isAICommandOpen
 }) {
     const [currentNamaz, setCurrentNamaz] = useState(namazTimings[0]);
     const [nextNamaz, setNextNamaz] = useState(namazTimings[1]);
@@ -31,12 +33,8 @@ export default function Navbar({
                 return h * 60 + m > currentMinutes;
             });
 
-            if (nextIndex === -1) {
-                nextIndex = 0;
-            }
-
-            const currentIndex =
-                (nextIndex - 1 + namazTimings.length) % namazTimings.length;
+            if (nextIndex === -1) nextIndex = 0;
+            const currentIndex = (nextIndex - 1 + namazTimings.length) % namazTimings.length;
 
             const current = namazTimings[currentIndex];
             const upcoming = namazTimings[nextIndex];
@@ -53,18 +51,9 @@ export default function Navbar({
             }
 
             const diffMs = targetDate - now;
-
-            const hours = Math.floor(diffMs / (1000 * 60 * 60))
-                .toString()
-                .padStart(2, '0');
-
-            const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
-                .toString()
-                .padStart(2, '0');
-
-            const secs = Math.floor((diffMs % (1000 * 60)) / 1000)
-                .toString()
-                .padStart(2, '0');
+            const hours = Math.floor(diffMs / (1000 * 60 * 60)).toString().padStart(2, '0');
+            const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+            const secs = Math.floor((diffMs % (1000 * 60)) / 1000).toString().padStart(2, '0');
 
             setCountdown(`${hours}:${mins}:${secs}`);
         };
@@ -113,11 +102,24 @@ export default function Navbar({
                             {completedCount}
                         </span>
                     </button>
+
+                    {/* AI Command Center Trigger Button */}
+                    <button
+                        type="button"
+                        className={`nav-tab-btn ai-navbar-trigger ${isAICommandOpen ? 'active' : ''}`}
+                        onClick={onOpenAICommand}
+                        data-tooltip="Updates are comming soon!"
+                        data-tooltip-pos="bottom"
+                    >
+                        <Sparkles size={14} />
+                        <span>AI Command</span>
+                    </button>
                 </nav>
 
                 {/* Right Section: Namaz Widget */}
                 <div className="navbar-right">
-                    <div className="namaz-live-widget" title="Faisalabad Namaz Time">
+                    <div className="namaz-live-widget" data-tooltip="Namaz Time"
+                        data-tooltip-pos="bottom">
                         <NamazIndicator />
 
                         <span className="namaz-inline-item">
