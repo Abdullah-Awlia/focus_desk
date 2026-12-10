@@ -371,16 +371,18 @@ export default function App() {
                 </div>
             )}
 
-            <DoneBasketDrawer
-                isOpen={isDoneBasketOpen}
-                setIsOpen={setIsDoneBasketOpen}
-                completedTasks={completedTasks}
-                setCompletedTasks={setCompletedTasks}
-                tasks={tasks}
-                setTasks={setTasks}
-                onDropTask={handleDropTaskIntoBasket}
-                isDraggingTask={isDraggingTask}
-            />
+            {activeTab !== 'landing' && (
+                <DoneBasketDrawer
+                    isOpen={isDoneBasketOpen}
+                    setIsOpen={setIsDoneBasketOpen}
+                    completedTasks={completedTasks}
+                    setCompletedTasks={setCompletedTasks}
+                    tasks={tasks}
+                    setTasks={setTasks}
+                    onDropTask={handleDropTaskIntoBasket}
+                    isDraggingTask={isDraggingTask}
+                />
+            )}
 
             <UnifiedTaskModal
                 isOpen={Boolean(calendarModalDate) || unifiedModalState.isOpen}

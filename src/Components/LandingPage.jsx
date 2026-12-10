@@ -11,7 +11,6 @@ import {
     Calendar,
     Clock,
     CheckSquare,
-    Archive,
     CheckCircle2,
     Circle,
     Cpu,
@@ -20,13 +19,24 @@ import {
     BookText,
     RotateCcw,
     MapPin,
-    User,
     Layers,
-    Flame
+    Flame,
+    Filter,
+    ChevronDown,
+    GraduationCap,
+    Plus
 } from 'lucide-react';
 import './LandingPage.css';
 
 gsap.registerPlugin(ScrollTrigger);
+
+const getPreviewPriorityClass = (priority) => {
+    const clean = String(priority || 'medium').toLowerCase();
+    if (clean === 'now' || clean === 'high' || clean === 'medium' || clean === 'low') {
+        return `lp-priority-${clean}`;
+    }
+    return 'lp-priority-custom';
+};
 
 /* =========================================================
    HARDCODED FEATURE COMPONENT 1: INTERACTIVE TASKS HUB
@@ -40,40 +50,48 @@ function TasksHubPreview() {
             subject: 'App. of Info. & Comm. Tech.',
             shortSub: 'AICT',
             nature: 'Revise',
+            badgeClass: 'lp-badge-revise',
+            accentClass: 'lp-accent-revise',
+            priority: 'high',
+            priorityLabel: 'High',
             title: 'Master complete AICT weekly outline and architecture fundamentals for midterm prep.',
-            date: 'Dec 6, 2026',
-            bg: 'rgba(245, 158, 11, 0.14)',
-            color: '#d97706'
+            date: 'Dec 6, 2026'
         },
         {
             id: 2,
             subject: 'Prog Fundamentals',
             shortSub: 'PF',
             nature: 'Project',
+            badgeClass: 'lp-badge-project',
+            accentClass: 'lp-accent-project',
+            priority: 'now',
+            priorityLabel: 'Now',
             title: 'Digital Vending Machine C++ implementation, technical documentation & presentation.',
-            date: 'Dec 8, 2026',
-            bg: 'rgba(14, 165, 233, 0.14)',
-            color: '#0284c7'
+            date: 'Dec 8, 2026'
         },
         {
             id: 3,
             subject: 'Applied Physics',
             shortSub: 'Physics',
             nature: 'Quiz',
+            badgeClass: 'lp-badge-quiz',
+            accentClass: 'lp-accent-quiz',
+            priority: 'medium',
+            priorityLabel: 'Medium',
             title: 'BJT (Bipolar Junction Transistor) working, load-line analysis, and Q-point numericals.',
-            date: 'Dec 10, 2026',
-            bg: 'rgba(168, 85, 247, 0.14)',
-            color: '#9333ea'
+            date: 'Dec 10, 2026'
         },
         {
             id: 4,
             subject: 'App. of Info. & Comm. Tech.',
             shortSub: 'AICT',
             nature: 'Exam',
+            badgeClass: 'lp-badge-exam',
+            accentClass: 'lp-accent-exam',
+            priority: 'low',
+            priorityLabel: 'Low',
             title: '1st Semester Final Examinations begin January 4th — structured revision block.',
-            date: 'Jan 4, 2027',
-            bg: 'rgba(239, 68, 68, 0.14)',
-            color: '#dc2626'
+            date: 'Jan 4, 2027'
         }
     ];
 
@@ -82,51 +100,66 @@ function TasksHubPreview() {
         : sampleTasks.filter(t => t.shortSub === selectedSubject);
 
     return (
-        <div className="feature-visual-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-heading)' }}>
-                    University Tasks & Events
+        <div className="feature-visual-box lp-dashboard-preview">
+            <div className="lp-preview-card-header">
+                <span className="lp-preview-card-title">
+                    <GraduationCap size={14} />
+                    <span>University Tasks &amp; Events</span>
                 </span>
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                    {filtered.length} active cards
+                <span className="lp-preview-card-count">
+                    {filtered.length} of {sampleTasks.length} items shown
                 </span>
             </div>
 
-            <div className="mock-pill-row">
+            <div className="lp-preview-quick-bar">
+                <span className="lp-preview-quick-chip">
+                    <GraduationCap size={11} />
+                    <span>{selectedSubject === 'All' ? 'ICT' : selectedSubject}</span>
+                    <ChevronDown size={10} />
+                </span>
+                <span className="lp-preview-quick-placeholder">
+                    Quick add university task &amp; press Enter...
+                </span>
+                <span className="lp-preview-quick-chip lp-priority-medium">
+                    <span>Medium</span>
+                    <ChevronDown size={10} />
+                </span>
+            </div>
+
+            <div className="lp-preview-filter-row">
                 {['All', 'AICT', 'PF', 'Physics'].map(sub => (
                     <button
                         key={sub}
                         type="button"
-                        className={`mock-filter-pill ${selectedSubject === sub ? 'active' : ''}`}
+                        className={`lp-preview-filter-btn ${selectedSubject === sub ? 'active' : ''}`}
                         onClick={() => setSelectedSubject(sub)}
                     >
-                        {sub === 'All' ? 'All Subjects' : sub}
+                        <Filter size={11} />
+                        <span>{sub === 'All' ? 'All Subjects' : sub}</span>
                     </button>
                 ))}
             </div>
 
             <div className="mock-task-grid">
                 {filtered.map(task => (
-                    <div key={task.id} className="mock-task-card">
-                        <div>
-                            <div className="mock-task-header">
-                                <span className="mock-subject-tag">{task.shortSub}</span>
-                                <span
-                                    className="mock-nature-badge"
-                                    style={{ backgroundColor: task.bg, color: task.color }}
-                                >
-                                    {task.nature}
+                    <div key={task.id} className={`mock-task-card lp-stoic-card ${task.accentClass}`}>
+                        <div className="lp-stoic-top">
+                            <span className="lp-stoic-subject">{task.subject}</span>
+                            <span className={`lp-stoic-badge ${task.badgeClass}`}>
+                                {task.nature}
+                            </span>
+                        </div>
+
+                        <div className="lp-stoic-details">
+                            <p className="lp-stoic-title">{task.title}</p>
+                            <div className="lp-stoic-footer">
+                                <span className="lp-stoic-date">
+                                    Created Date: {task.date}
+                                </span>
+                                <span className={`lp-priority-tag ${getPreviewPriorityClass(task.priority)}`}>
+                                    {task.priorityLabel}
                                 </span>
                             </div>
-                            <p style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-heading)', marginTop: '8px', lineHeight: '1.45' }}>
-                                {task.title}
-                            </p>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid var(--border-light)' }}>
-                            <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                                {task.date}
-                            </span>
-                            <CheckCircle2 size={14} style={{ color: 'var(--text-muted)' }} />
                         </div>
                     </div>
                 ))}
@@ -154,43 +187,27 @@ function CourseOutlinesPreview() {
     const doneCount = weeks.filter(w => w.done).length;
 
     return (
-        <div className="feature-visual-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="feature-visual-box lp-outline-preview">
+            <div className="lp-outline-header">
                 <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: '800', color: 'var(--text-heading)' }}>
+                    <div className="lp-outline-title">
                         Programming Fundamentals
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '600' }}>
+                    <div className="lp-outline-meta">
                         # CSPF-126 • Ms. Sadia Zahra
                     </div>
                 </div>
-                <span style={{
-                    padding: '4px 10px',
-                    borderRadius: 'var(--radius-full)',
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border-color)',
-                    fontSize: '11px',
-                    fontWeight: '800',
-                    color: 'var(--text-heading)'
-                }}>
+                <span className="lp-outline-pill">
                     {doneCount} / {weeks.length} Weeks Covered
                 </span>
             </div>
 
-            <div>
+            <div className="lp-outline-list">
                 {weeks.map(w => (
                     <div key={w.id} className="mock-week-row" onClick={() => toggleWeek(w.id)}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        <div className="lp-week-left">
                             <span className="mock-week-badge">{w.label}</span>
-                            <span style={{
-                                fontSize: '11.5px',
-                                fontWeight: '600',
-                                color: w.done ? 'var(--text-muted)' : 'var(--text-heading)',
-                                textDecoration: w.done ? 'line-through' : 'none',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis'
-                            }}>
+                            <span className={`lp-week-topic ${w.done ? 'is-done' : ''}`}>
                                 {w.topic}
                             </span>
                         </div>
@@ -212,73 +229,82 @@ function AcademicCalendarPreview() {
     const [selectedDay, setSelectedDay] = useState(6);
 
     const dayDetails = {
-        5: [{ title: 'Applied Physics BJT Quiz', type: 'Quiz', color: '#a855f7' }],
+        5: [{ title: 'Applied Physics BJT Quiz', priority: 'high', priorityLabel: 'High', subject: 'Applied Physics' }],
         6: [
-            { title: 'AICT Full Outline Revision', type: 'Revise', color: '#f59e0b' },
-            { title: 'Digital Vending Machine C++', type: 'Project', color: '#0ea5e9' },
-            { title: 'PF Presentation Deck', type: 'Presentation', color: '#10b981' }
+            { title: 'AICT Full Outline Revision', priority: 'now', priorityLabel: 'Now', subject: 'ICT' },
+            { title: 'Digital Vending Machine C++', priority: 'medium', priorityLabel: 'Medium', subject: 'Prog Fund.' },
+            { title: 'PF Presentation Deck', priority: 'low', priorityLabel: 'Low', subject: 'Prog Fund.' }
         ],
-        24: [{ title: '1st Semester Final Exams Prep', type: 'Exam', color: '#ef4444' }]
+        24: [{ title: '1st Semester Final Exams Prep', priority: 'now', priorityLabel: 'Now', subject: 'ICT' }]
     };
 
     const days = Array.from({ length: 28 }, (_, i) => i + 1);
+    const activeDayItems = dayDetails[selectedDay] || [];
 
     return (
-        <div className="feature-visual-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-heading)' }}>
-                    December 2026 — Academic Schedule
+        <div className="feature-visual-box lp-calendar-preview">
+            <div className="lp-cal-top-bar">
+                <span className="lp-cal-month">
+                    December 2026 — Tasks &amp; Schedule
                 </span>
-                <span style={{ fontSize: '10.5px', fontWeight: '700', color: 'var(--text-muted)' }}>
+                <span className="lp-cal-hint">
                     Click highlighted dates
                 </span>
             </div>
 
-            <div className="mock-cal-grid">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-                    <div key={d} className="mock-cal-day-head">{d}</div>
-                ))}
-                {days.map(day => {
-                    const events = dayDetails[day] || [];
-                    return (
-                        <div
-                            key={day}
-                            className={`mock-cal-cell ${selectedDay === day ? 'selected' : ''}`}
-                            onClick={() => setSelectedDay(day)}
-                        >
-                            <span>{day}</span>
-                            {events.length > 0 && (
-                                <div className="mock-dots-row">
-                                    {events.map((ev, idx) => (
-                                        <span key={idx} className="mock-dot" style={{ backgroundColor: ev.color }} />
-                                    ))}
+            <div className="lp-cal-split">
+                <div className="lp-cal-left-col">
+                    <div className="mock-cal-grid">
+                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+                            <div key={d} className="mock-cal-day-head">{d}</div>
+                        ))}
+                        {days.map(day => {
+                            const events = dayDetails[day] || [];
+                            return (
+                                <div
+                                    key={day}
+                                    className={`mock-cal-cell ${selectedDay === day ? 'selected' : ''}`}
+                                    onClick={() => setSelectedDay(day)}
+                                >
+                                    <span>{day}</span>
+                                    {events.length > 0 && (
+                                        <div className="mock-dots-row">
+                                            {events.map((_, idx) => (
+                                                <span key={idx} className="mock-dot" />
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
+                            );
+                        })}
+                    </div>
+                </div>
 
-            <div style={{
-                marginTop: '12px',
-                padding: '10px 12px',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px'
-            }}>
-                <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'var(--text-heading)' }}>
-                    Dec {selectedDay}, 2026:
-                </span>
-                <span style={{ fontSize: '11.5px', fontWeight: '600', color: 'var(--text-muted)' }}>
-                    {dayDetails[selectedDay]
-                        ? dayDetails[selectedDay].map(e => e.title).join(' • ')
-                        : 'No scheduled deadlines — open study block'}
-                </span>
+                <div className="lp-cal-right-col">
+                    <div className="lp-cal-scheduled-label">
+                        Scheduled on Dec {selectedDay}, 2026
+                    </div>
+
+                    {activeDayItems.length === 0 ? (
+                        <div className="lp-cal-empty">
+                            No tasks scheduled for this date.
+                        </div>
+                    ) : (
+                        <div className="lp-cal-items">
+                            {activeDayItems.map((item, idx) => (
+                                <div key={idx} className="lp-cal-item">
+                                    <div className="lp-cal-item-meta">
+                                        <span className="lp-cal-item-sub">{item.subject}</span>
+                                        <span className={`lp-priority-tag ${getPreviewPriorityClass(item.priority)}`}>
+                                            {item.priorityLabel}
+                                        </span>
+                                    </div>
+                                    <div className="lp-cal-item-title">{item.title}</div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );
@@ -300,36 +326,30 @@ function RoutineAndTimetablePreview() {
     };
 
     return (
-        <div className="feature-visual-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontSize: '12.5px', fontWeight: '800', color: 'var(--text-heading)' }}>
-                    Daily Routine & Habit Checklists
+        <div className="feature-visual-box lp-routine-preview">
+            <div className="lp-routine-header">
+                <span className="lp-routine-title">
+                    Daily Routine &amp; Tasks
                 </span>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>
+                <span className="lp-routine-meta">
                     BSCS 1-Blue • Room 27
                 </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
+            <div className="lp-routine-list">
                 {habits.map(item => (
                     <div
                         key={item.id}
                         className="mock-week-row"
-                        style={{ marginBottom: 0 }}
                         onClick={() => toggleHabit(item.id)}
                     >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div className="lp-week-left">
                             {item.done
-                                ? <CheckCircle2 size={15} style={{ color: 'var(--text-heading)' }} />
-                                : <Circle size={15} style={{ color: 'var(--text-muted)' }} />
+                                ? <CheckCircle2 size={15} className="lp-routine-icon-done" />
+                                : <Circle size={15} className="lp-routine-icon-pending" />
                             }
                             <span className="mock-week-badge">{item.tag}</span>
-                            <span style={{
-                                fontSize: '12px',
-                                fontWeight: '600',
-                                color: item.done ? 'var(--text-muted)' : 'var(--text-heading)',
-                                textDecoration: item.done ? 'line-through' : 'none'
-                            }}>
+                            <span className={`lp-week-topic ${item.done ? 'is-done' : ''}`}>
                                 {item.text}
                             </span>
                         </div>
@@ -337,28 +357,17 @@ function RoutineAndTimetablePreview() {
                 ))}
             </div>
 
-            {/* Mini Timetable Slot Strip */}
-            <div style={{
-                padding: '10px 14px',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px'
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Clock size={14} style={{ color: 'var(--text-heading)' }} />
-                    <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'var(--text-heading)' }}>
+            <div className="lp-timetable-strip">
+                <div className="lp-timetable-left">
+                    <Clock size={14} className="lp-timetable-icon" />
+                    <span className="lp-timetable-time">
                         09:50 AM – 11:05 AM
                     </span>
-                    <span style={{ fontSize: '11.5px', fontWeight: '600', color: 'var(--text-body)' }}>
+                    <span className="lp-timetable-course">
                         Prog Fundamentals (Lab)
                     </span>
                 </div>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>
+                <span className="lp-timetable-room">
                     Lab 01 • Ms Sadia Zahra
                 </span>
             </div>
@@ -377,7 +386,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
         if (!scrollerEl) return;
 
         const ctx = gsap.context(() => {
-            // 1. Continuous Aurora Smoke Drift
             gsap.to('.aurora-smoke-1', {
                 x: 90,
                 y: 70,
@@ -406,7 +414,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 ease: 'sine.inOut'
             });
 
-            // 2. Hero Entrance Stagger
             gsap.from('.hero-anim-item', {
                 y: 28,
                 opacity: 0,
@@ -415,7 +422,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 ease: 'power3.out'
             });
 
-            // 3. ScrollTrigger Animations for Each Feature Section
             gsap.utils.toArray('.feature-showcase-row').forEach((row) => {
                 gsap.from(row, {
                     y: 44,
@@ -431,7 +437,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 });
             });
 
-            // 4. CTA Card Scroll Reveal
             gsap.from('.landing-cta-card', {
                 y: 36,
                 opacity: 0,
@@ -462,7 +467,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
 
     return (
         <div className="landing-container" ref={containerRef}>
-            {/* Animated Aurora Smoke & Architectural Grid Background */}
             <div className="landing-aurora-stage">
                 <div className="landing-grid-overlay" />
                 <div className="aurora-smoke aurora-smoke-1" />
@@ -470,9 +474,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 <div className="aurora-smoke aurora-smoke-3" />
             </div>
 
-            {/* =====================================================
-                1. SLEEK 56PX TOP NAVBAR
-            ===================================================== */}
             <header className="landing-navbar">
                 <div className="landing-navbar-inner">
                     <div
@@ -494,7 +495,7 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                             Calendar
                         </button>
                         <button type="button" className="landing-nav-link" onClick={() => scrollToSection('feat-routines')}>
-                            Routines & Timetable
+                            Routines &amp; Timetable
                         </button>
                     </nav>
 
@@ -520,22 +521,20 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 </div>
             </header>
 
-            {/* =====================================================
-                2. HIGH-RESOLUTION HERO SECTION
-            ===================================================== */}
             <section className="landing-hero">
                 <div className="eyebrow-pill hero-anim-item">
                     <Sparkles size={13} />
                     <span>Academic Command Center • By Muhammad Abdullah s/o Awlia Khan</span>
                 </div>
 
-                <h1 className="hero-anim-item">
+                <h1 className="landing-hero-title hero-anim-item">
                     Every Lecture, Deadline, and Daily Habit in One Harmonious Desk.
                 </h1>
 
-                <p className="hero-anim-item">
-                    FocusDesk unifies Pinterest-style university task cards, interactive 6-subject semester
-                    outlines, multi-month academic calendars, and daily routine tracking into a zero-clutter workspace.
+                <p className="landing-hero-subtitle hero-anim-item">
+                    FocusDesk unifies structured university task cards, custom subjects and priorities,
+                    interactive semester outlines, multi-month academic calendars, and daily routine tracking
+                    into a zero-clutter workspace.
                 </p>
 
                 <div className="landing-hero-cta-group hero-anim-item">
@@ -554,27 +553,25 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                     </button>
                 </div>
 
-                {/* Live Architectural Workbench Preview */}
-                <div className="hero-architecture-shell hero-anim-item">
+                <div className="hero-architecture-shell lp-hero-shell-lg hero-anim-item">
                     <div className="hero-shell-topbar">
                         <div className="shell-window-dots">
                             <span className="shell-dot" />
                             <span className="shell-dot" />
                             <span className="shell-dot" />
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>
-                            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#22c55e' }} />
+                        <div className="lp-shell-status">
+                            <span className="lp-shell-status-dot" />
                             <span>Live Prayer Sync • Fajr 05:12 → Next Dhuhr 12:08</span>
                         </div>
-                        <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-heading)' }}>
+                        <span className="lp-shell-sem">
                             BSCS Semester 1
                         </span>
                     </div>
 
-                    <div className="hero-shell-body">
-                        {/* Left Mini Sidebar */}
+                    <div className="hero-shell-body lp-shell-body-lg">
                         <div className="shell-sidebar-mock">
-                            <span style={{ fontSize: '9.5px', fontWeight: '800', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                            <span className="lp-shell-sidebar-label">
                                 COURSE OUTLINES (6)
                             </span>
                             {[
@@ -587,20 +584,10 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                                 return (
                                     <div
                                         key={idx}
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '8px',
-                                            padding: '8px 10px',
-                                            borderRadius: 'var(--radius-sm)',
-                                            background: idx === 1 ? 'var(--bg-subtle)' : 'transparent',
-                                            fontSize: '11px',
-                                            fontWeight: '700',
-                                            color: 'var(--text-heading)'
-                                        }}
+                                        className={`lp-shell-nav-item ${idx === 1 ? 'is-active' : ''}`}
                                     >
                                         <Icon size={13} />
-                                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        <span className="lp-shell-nav-text">
                                             {c.name}
                                         </span>
                                     </div>
@@ -608,84 +595,122 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                             })}
                         </div>
 
-                        {/* Center Mini Dashboard */}
                         <div className="shell-center-mock">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-heading)' }}>
+                            <div className="lp-shell-center-header">
+                                <span className="lp-shell-greeting">
                                     Good morning, Muhammad Abdullah s/o Awlia Khan
                                 </span>
-                                <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)' }}>
+                                <span className="lp-shell-date">
                                     Sunday, Dec 6
                                 </span>
                             </div>
 
-                            <div className="mock-task-grid">
-                                <div className="mock-task-card">
-                                    <div className="mock-task-header">
-                                        <span className="mock-subject-tag">PROG FUNDAMENTALS</span>
-                                        <span className="mock-nature-badge" style={{ background: 'rgba(14,165,233,0.14)', color: '#0284c7' }}>
-                                            PROJECT
-                                        </span>
-                                    </div>
-                                    <p style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-heading)' }}>
-                                        Digital Vending Machine project, C++ source & presentation.
-                                    </p>
-                                </div>
-                                <div className="mock-task-card">
-                                    <div className="mock-task-header">
-                                        <span className="mock-subject-tag">APPLIED PHYSICS</span>
-                                        <span className="mock-nature-badge" style={{ background: 'rgba(168,85,247,0.14)', color: '#9333ea' }}>
-                                            QUIZ
-                                        </span>
-                                    </div>
-                                    <p style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-heading)' }}>
-                                        BJT working, real-world applications & Q-point numericals.
-                                    </p>
-                                </div>
+                            <div className="lp-shell-quick-row">
+                                <span className="lp-preview-quick-chip">
+                                    <GraduationCap size={11} />
+                                    <span>ICT</span>
+                                    <ChevronDown size={10} />
+                                </span>
+                                <span className="lp-preview-quick-placeholder">
+                                    Quick add university task &amp; press Enter...
+                                </span>
+                                <span className="lp-preview-quick-chip lp-priority-medium">
+                                    <span>Medium</span>
+                                    <ChevronDown size={10} />
+                                </span>
+                                <span className="lp-shell-quick-add">
+                                    <Plus size={12} />
+                                    <span>Add</span>
+                                </span>
                             </div>
 
-                            <div style={{
-                                marginTop: 'auto',
-                                padding: '10px 14px',
-                                border: '1px dashed var(--border-strong)',
-                                borderRadius: 'var(--radius-md)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px',
-                                fontSize: '11.5px',
-                                fontWeight: '700',
-                                color: 'var(--text-muted)'
-                            }}>
-                                <Archive size={14} />
-                                <span>Done Basket (5) — Drag any completed task card here to archive</span>
+                            <div className="mock-task-grid">
+                                <div className="mock-task-card lp-stoic-card lp-accent-project">
+                                    <div className="lp-stoic-top">
+                                        <span className="lp-stoic-subject">Prog Fundamentals</span>
+                                        <span className="lp-stoic-badge lp-badge-project">
+                                            Project
+                                        </span>
+                                    </div>
+                                    <div className="lp-stoic-details">
+                                        <p className="lp-stoic-title">
+                                            Digital Vending Machine project, C++ source &amp; presentation.
+                                        </p>
+                                        <div className="lp-stoic-footer">
+                                            <span className="lp-stoic-date">Created Date: Dec 6, 2026</span>
+                                            <span className="lp-priority-tag lp-priority-now">Now</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mock-task-card lp-stoic-card lp-accent-quiz">
+                                    <div className="lp-stoic-top">
+                                        <span className="lp-stoic-subject">Applied Physics</span>
+                                        <span className="lp-stoic-badge lp-badge-quiz">
+                                            Quiz
+                                        </span>
+                                    </div>
+                                    <div className="lp-stoic-details">
+                                        <p className="lp-stoic-title">
+                                            BJT working, real-world applications &amp; Q-point numericals.
+                                        </p>
+                                        <div className="lp-stoic-footer">
+                                            <span className="lp-stoic-date">Created Date: Dec 6, 2026</span>
+                                            <span className="lp-priority-tag lp-priority-high">High</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mock-task-card lp-stoic-card lp-accent-revise">
+                                    <div className="lp-stoic-top">
+                                        <span className="lp-stoic-subject">App. of Info. &amp; Comm. Tech.</span>
+                                        <span className="lp-stoic-badge lp-badge-revise">
+                                            Revise
+                                        </span>
+                                    </div>
+                                    <div className="lp-stoic-details">
+                                        <p className="lp-stoic-title">
+                                            Complete AICT weekly outline and architecture fundamentals.
+                                        </p>
+                                        <div className="lp-stoic-footer">
+                                            <span className="lp-stoic-date">Created Date: Dec 7, 2026</span>
+                                            <span className="lp-priority-tag lp-priority-medium">Medium</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mock-task-card lp-stoic-card lp-accent-exam">
+                                    <div className="lp-stoic-top">
+                                        <span className="lp-stoic-subject">Functional English</span>
+                                        <span className="lp-stoic-badge lp-badge-exam">
+                                            Exam
+                                        </span>
+                                    </div>
+                                    <div className="lp-stoic-details">
+                                        <p className="lp-stoic-title">
+                                            Semester finals essay structure, grammar &amp; comprehension prep.
+                                        </p>
+                                        <div className="lp-stoic-footer">
+                                            <span className="lp-stoic-date">Created Date: Dec 10, 2026</span>
+                                            <span className="lp-priority-tag lp-priority-low">Low</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Right Mini Routine Column */}
                         <div className="shell-right-mock">
-                            <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'var(--text-heading)' }}>
-                                Daily Routine & Tasks
+                            <span className="lp-shell-right-title">
+                                Daily Routine &amp; Tasks
                             </span>
                             {[
                                 { tag: 'Development', text: 'Welcome top banner & landing showcase' },
                                 { tag: 'Study', text: 'Prepare for December semester finals' },
                                 { tag: 'Namaz', text: 'Maintain all 5 daily prayers on time' }
                             ].map((r, i) => (
-                                <div
-                                    key={i}
-                                    style={{
-                                        padding: '9px 10px',
-                                        background: 'var(--bg-subtle)',
-                                        border: '1px solid var(--border-light)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        fontSize: '11px'
-                                    }}
-                                >
-                                    <div style={{ fontWeight: '800', color: 'var(--text-heading)', marginBottom: '2px' }}>
-                                        {r.tag}
-                                    </div>
-                                    <div style={{ color: 'var(--text-muted)', fontWeight: '500' }}>{r.text}</div>
+                                <div key={i} className="lp-shell-routine-card">
+                                    <div className="lp-shell-routine-tag">{r.tag}</div>
+                                    <div className="lp-shell-routine-text">{r.text}</div>
                                 </div>
                             ))}
                         </div>
@@ -693,9 +718,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 </div>
             </section>
 
-            {/* =====================================================
-                3. FEATURES SHOWCASE (LARGEST SECTION — LIVE COMPONENTS)
-            ===================================================== */}
             <main id="features-showcase" className="features-showcase-wrapper">
                 <div className="section-intro-header">
                     <div className="eyebrow-pill">
@@ -709,34 +731,33 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                     </p>
                 </div>
 
-                {/* FEATURE 1: UNIVERSITY TASKS & DUAL FILTERS */}
                 <article id="feat-tasks" className="feature-showcase-row">
                     <div className="feature-copy-col">
                         <div className="feature-eyebrow">
                             <LayoutDashboard size={13} />
-                            <span>01 • University Tasks & Done Basket</span>
+                            <span>01 • University Tasks &amp; Taxonomy</span>
                         </div>
-                        <h3>Pinterest-Style Academic Cards with Dual Filtering</h3>
+                        <h3>Structured Academic Cards with Multi-Filter Controls</h3>
                         <div className="feature-subheading">
-                            Isolate assignments, quizzes, exams, and labs in a single click.
+                            Filter by subject, nature, priority, and date while keeping your board clean.
                         </div>
                         <p>
                             Stop digging through scattered notebooks and portal announcements. FocusDesk organizes
-                            every coursework deliverable into scannable cards tagged by subject and task nature,
-                            complete with drag-and-drop archiving into the Done Basket.
+                            every coursework deliverable into scannable cards with custom subjects, task natures,
+                            monochrome priority tags, and inline editing.
                         </p>
                         <ul className="feature-bullet-list">
                             <li>
-                                <CheckCircle2 size={15} style={{ color: 'var(--text-heading)' }} />
-                                <span>Instant Subject & Category toolbar filters (Try clicking the pills →)</span>
+                                <CheckCircle2 size={15} />
+                                <span>Instant Subject &amp; Category toolbar filters (Try clicking the pills →)</span>
                             </li>
                             <li>
-                                <Archive size={15} style={{ color: 'var(--text-heading)' }} />
-                                <span>Drag-and-drop Done Basket with one-click task restoration</span>
+                                <CheckSquare size={15} />
+                                <span>Customizable subjects, natures, and priorities with quick-create chips</span>
                             </li>
                             <li>
-                                <RotateCcw size={15} style={{ color: 'var(--text-heading)' }} />
-                                <span>Confetti celebration bursts upon completing major milestones</span>
+                                <RotateCcw size={15} />
+                                <span>Complete, edit inline, duplicate, or remove tasks directly from each card</span>
                             </li>
                         </ul>
                     </div>
@@ -746,7 +767,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                     </div>
                 </article>
 
-                {/* FEATURE 2: INTERACTIVE COURSE OUTLINES */}
                 <article id="feat-outlines" className="feature-showcase-row reverse">
                     <div className="feature-copy-col">
                         <div className="feature-eyebrow">
@@ -764,11 +784,11 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                         </p>
                         <ul className="feature-bullet-list">
                             <li>
-                                <CheckCircle2 size={15} style={{ color: 'var(--text-heading)' }} />
+                                <CheckCircle2 size={15} />
                                 <span>Click any week row in the preview to toggle Done / Pending status</span>
                             </li>
                             <li>
-                                <Layers size={15} style={{ color: 'var(--text-heading)' }} />
+                                <Layers size={15} />
                                 <span>Instant keyword search across all weekly topics and course codes</span>
                             </li>
                         </ul>
@@ -779,14 +799,13 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                     </div>
                 </article>
 
-                {/* FEATURE 3: ACADEMIC CALENDAR HUB */}
                 <article id="feat-calendar" className="feature-showcase-row">
                     <div className="feature-copy-col">
                         <div className="feature-eyebrow">
                             <Calendar size={13} />
                             <span>03 • Multi-Month Academic Calendar</span>
                         </div>
-                        <h3>Visual Deadline Mapping & Day Manager</h3>
+                        <h3>Visual Deadline Mapping &amp; Day Manager</h3>
                         <div className="feature-subheading">
                             Color-coded task dots reveal busy exam weeks at a glance.
                         </div>
@@ -797,12 +816,12 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                         </p>
                         <ul className="feature-bullet-list">
                             <li>
-                                <Calendar size={15} style={{ color: 'var(--text-heading)' }} />
+                                <Calendar size={15} />
                                 <span>Click December 5, 6, or 24 in the preview to inspect scheduled items</span>
                             </li>
                             <li>
-                                <Sparkles size={15} style={{ color: 'var(--text-heading)' }} />
-                                <span>Unified color legend across Assignments, Quizzes, Projects & Exams</span>
+                                <Sparkles size={15} />
+                                <span>Unified priority tags and task natures across calendar and dashboard</span>
                             </li>
                         </ul>
                     </div>
@@ -812,12 +831,11 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                     </div>
                 </article>
 
-                {/* FEATURE 4: DAILY ROUTINES, TIMETABLE & PRAYER SYNC */}
-                <article id="feat-routines" className="feature-showcase-row reverse" style={{ marginBottom: 0 }}>
+                <article id="feat-routines" className="feature-showcase-row reverse lp-last-feature">
                     <div className="feature-copy-col">
                         <div className="feature-eyebrow">
                             <CheckSquare size={13} />
-                            <span>04 • Daily Habits, Timetable & Live Prayer Timer</span>
+                            <span>04 • Daily Habits, Timetable &amp; Live Prayer Timer</span>
                         </div>
                         <h3>Balance University Lectures with Personal Discipline</h3>
                         <div className="feature-subheading">
@@ -830,12 +848,12 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                         </p>
                         <ul className="feature-bullet-list">
                             <li>
-                                <Clock size={15} style={{ color: 'var(--text-heading)' }} />
+                                <Clock size={15} />
                                 <span>Real-time Fajr-to-Isha countdown timer integrated into the workspace</span>
                             </li>
                             <li>
-                                <MapPin size={15} style={{ color: 'var(--text-heading)' }} />
-                                <span>Complete slot-by-slot room numbers, lab schedules & instructor directory</span>
+                                <MapPin size={15} />
+                                <span>Complete slot-by-slot room numbers, lab schedules &amp; instructor directory</span>
                             </li>
                         </ul>
                     </div>
@@ -846,12 +864,9 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 </article>
             </main>
 
-            {/* =====================================================
-                4. DEDICATED CALL-TO-ACTION SECTION
-            ===================================================== */}
             <section className="landing-cta-section">
                 <div className="landing-cta-card">
-                    <div className="eyebrow-pill" style={{ marginBottom: '18px' }}>
+                    <div className="eyebrow-pill lp-cta-eyebrow">
                         <Sparkles size={13} />
                         <span>Ready When You Are</span>
                     </div>
@@ -860,11 +875,10 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                         Switch seamlessly between alabaster light mode and velvet obsidian dark mode.
                         All your tasks, outlines, and routines are saved locally and ready immediately.
                     </p>
-                    <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div className="lp-cta-actions">
                         <button
                             type="button"
-                            className="fd-btn-primary"
-                            style={{ padding: '14px 30px', fontSize: '14.5px' }}
+                            className="fd-btn-primary lp-cta-btn-lg"
                             onClick={onLaunchApp}
                         >
                             <span>Open FocusDesk App</span>
@@ -872,8 +886,7 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                         </button>
                         <button
                             type="button"
-                            className="fd-btn-secondary"
-                            style={{ padding: '14px 24px', fontSize: '14.5px' }}
+                            className="fd-btn-secondary lp-cta-btn-sec"
                             onClick={() => setDarkMode(!darkMode)}
                         >
                             {darkMode ? <Sun size={16} /> : <Moon size={16} />}
@@ -883,9 +896,6 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                 </div>
             </section>
 
-            {/* =====================================================
-                5. FOOTER
-            ===================================================== */}
             <footer className="landing-footer">
                 <div className="landing-footer-inner">
                     <div className="landing-brand">
