@@ -24,7 +24,8 @@ import {
     ChevronDown,
     Calendar,
     Tag,
-    SlidersHorizontal
+    SlidersHorizontal,
+    RotateCcw
 } from 'lucide-react';
 import GoogleTasksManager from './GoogleTasksManager';
 import './Dashboard.css';
@@ -42,6 +43,13 @@ const DEFAULT_NATURE_OPTIONS = [
     { label: 'Reading', value: 'reading', iconName: 'reading' },
     { label: 'Research', value: 'research', iconName: 'research' },
     { label: 'Practical', value: 'practical', iconName: 'practical' }
+];
+
+const DEFAULT_PRIORITY_OPTIONS = [
+    { label: 'Now', value: 'now' },
+    { label: 'High', value: 'high' },
+    { label: 'Medium', value: 'medium' },
+    { label: 'Low', value: 'low' }
 ];
 
 const DEFAULT_SUBJECTS = [
@@ -134,6 +142,14 @@ const getNatureIcon = (iconName) => {
     }
 };
 
+const getPriorityTagClass = (value) => {
+    const clean = String(value || 'medium').toLowerCase();
+    if (clean === 'now' || clean === 'high' || clean === 'medium' || clean === 'low') {
+        return `priority-tag-${clean}`;
+    }
+    return 'priority-tag-custom';
+};
+
 export default function Dashboard({
     tasks,
     setTasks,
@@ -165,6 +181,16 @@ export default function Dashboard({
         }
     });
 
+    const [uniPriorities, setUniPriorities] = useState(() => {
+        try {
+            const saved = localStorage.getItem('focusdesk_uni_priorities');
+            const parsed = saved ? JSON.parse(saved) : null;
+            return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PRIORITY_OPTIONS;
+        } catch {
+            return DEFAULT_PRIORITY_OPTIONS;
+        }
+    });
+
     const [routineCategories, setRoutineCategories] = useState(() => {
         try {
             const saved = localStorage.getItem('focusdesk_routine_categories');
@@ -176,23 +202,26 @@ export default function Dashboard({
 
     const [filterNature, setFilterNature] = useState('All');
     const [filterSubject, setFilterSubject] = useState('All Subjects');
+    const [filterPriority, setFilterPriority] = useState('All Priorities');
     const [filterDate, setFilterDate] = useState('all_dates');
 
     // Hover dropdown states
-    const [hoveredFilterMenu, setHoveredFilterMenu] = useState(null); // 'subject' | 'nature' | 'date' | null
-    const [hoveredQuickMenu, setHoveredQuickMenu] = useState(null); // 'subject' | 'nature' | 'date' | null
+    const [hoveredFilterMenu, setHoveredFilterMenu] = useState(null); // 'subject' | 'nature' | 'priority' | 'date' | null
+    const [hoveredQuickMenu, setHoveredQuickMenu] = useState(null); // 'subject' | 'nature' | 'priority' | 'date' | null
 
     // Global Taxonomy Tab Drawer state
     const [isTaxonomyDrawerOpen, setIsTaxonomyDrawerOpen] = useState(false);
     const [taxonomyTab, setTaxonomyTab] = useState('university'); // 'university' | 'routine'
     const [newSubjectInput, setNewSubjectInput] = useState('');
     const [newNatureLabel, setNewNatureLabel] = useState('');
+    const [newPriorityLabel, setNewPriorityLabel] = useState('');
     const [newRoutineCatInput, setNewRoutineCatInput] = useState('');
 
-    // Inline Quick-Create State (with Date)
+    // Inline Quick-Create State (with Date & Priority)
     const [quickTitle, setQuickTitle] = useState('');
     const [quickSubject, setQuickSubject] = useState(() => uniSubjects[0] || 'General');
     const [quickBadge, setQuickBadge] = useState(() => uniNatures[0]?.value || 'assignment');
+    const [quickPriority, setQuickPriority] = useState(() => uniPriorities[2]?.value || uniPriorities[0]?.value || 'medium');
     const [quickDate, setQuickDate] = useState(() => formatDisplayDate(new Date()));
 
     // In-place Task Card Edit State
@@ -201,9 +230,10 @@ export default function Dashboard({
         title: '',
         subject: '',
         badge: '',
+        priority: 'medium',
         date: ''
     });
-    const [openEditPicker, setOpenEditPicker] = useState(null); // 'subject' | 'nature' | null
+    const [openEditPicker, setOpenEditPicker] = useState(null); // 'subject' | 'nature' | 'priority' | null
 
     // Per-card Action Menu State
     const [openCardMenuId, setOpenCardMenuId] = useState(null);
@@ -239,6 +269,16 @@ export default function Dashboard({
     }, [uniNatures, filterNature, quickBadge]);
 
     useEffect(() => {
+        localStorage.setItem('focusdesk_uni_priorities', JSON.stringify(uniPriorities));
+        if (filterPriority !== 'All Priorities' && !uniPriorities.some(p => p.value === filterPriority)) {
+            setFilterPriority('All Priorities');
+        }
+        if (!uniPriorities.some(p => p.value === quickPriority)) {
+            setQuickPriority(uniPriorities[2]?.value || uniPriorities[0]?.value || 'medium');
+        }
+    }, [uniPriorities, filterPriority, quickPriority]);
+
+    useEffect(() => {
         localStorage.setItem('focusdesk_routine_categories', JSON.stringify(routineCategories));
     }, [routineCategories]);
 
@@ -253,6 +293,12 @@ export default function Dashboard({
             setQuickBadge(filterNature);
         }
     }, [filterNature]);
+
+    useEffect(() => {
+        if (filterPriority !== 'All Priorities') {
+            setQuickPriority(filterPriority);
+        }
+    }, [filterPriority]);
 
     useEffect(() => {
         if (editingUniTaskId !== null && editUniTitleRef.current) {
@@ -285,6 +331,20 @@ export default function Dashboard({
         localStorage.setItem('bs_cs_tasks', JSON.stringify(updated));
     };
 
+    const handleResetAllFilters = () => {
+        setFilterSubject('All Subjects');
+        setFilterNature('All');
+        setFilterPriority('All Priorities');
+        setFilterDate('all_dates');
+        setHoveredFilterMenu(null);
+    };
+
+    const hasActiveFilters =
+        filterSubject !== 'All Subjects' ||
+        filterNature !== 'All' ||
+        filterPriority !== 'All Priorities' ||
+        filterDate !== 'all_dates';
+
     const handleQuickCreateUniTask = (e) => {
         e.preventDefault();
         if (!quickTitle.trim()) return;
@@ -294,6 +354,7 @@ export default function Dashboard({
             subject: quickSubject,
             title: quickTitle.trim(),
             badge: quickBadge,
+            priority: quickPriority || 'medium',
             date: quickDate || formatDisplayDate(new Date())
         };
 
@@ -310,6 +371,7 @@ export default function Dashboard({
             title: task.title || '',
             subject: task.subject || uniSubjects[0] || 'General',
             badge: task.badge || uniNatures[0]?.value || 'assignment',
+            priority: task.priority || uniPriorities[2]?.value || uniPriorities[0]?.value || 'medium',
             date: task.date || formatDisplayDate(new Date())
         });
     };
@@ -317,7 +379,7 @@ export default function Dashboard({
     const handleCancelUniInlineEdit = () => {
         setEditingUniTaskId(null);
         setOpenEditPicker(null);
-        setEditUniDraft({ title: '', subject: '', badge: '', date: '' });
+        setEditUniDraft({ title: '', subject: '', badge: '', priority: 'medium', date: '' });
     };
 
     const handleSaveUniInlineEdit = (taskId) => {
@@ -331,6 +393,7 @@ export default function Dashboard({
                     title: trimmedTitle,
                     subject: editUniDraft.subject || t.subject,
                     badge: editUniDraft.badge || t.badge,
+                    priority: editUniDraft.priority || t.priority || 'medium',
                     date: editUniDraft.date.trim() || t.date
                 }
                 : t
@@ -338,7 +401,7 @@ export default function Dashboard({
         persistTasks(updated);
         setEditingUniTaskId(null);
         setOpenEditPicker(null);
-        setEditUniDraft({ title: '', subject: '', badge: '', date: '' });
+        setEditUniDraft({ title: '', subject: '', badge: '', priority: 'medium', date: '' });
     };
 
     const handleDuplicateTask = (task) => {
@@ -347,6 +410,7 @@ export default function Dashboard({
             ...task,
             id: Date.now(),
             title: `${task.title} (Copy)`,
+            priority: task.priority || 'medium',
             date: task.date || formatDisplayDate(new Date())
         };
         persistTasks([cloned, ...tasks]);
@@ -390,6 +454,27 @@ export default function Dashboard({
         setUniNatures(uniNatures.filter(n => n.value !== valueToRemove));
     };
 
+    const handleAddPriority = (e) => {
+        e.preventDefault();
+        const trimmedLabel = newPriorityLabel.trim();
+        if (!trimmedLabel) return;
+        const slug = trimmedLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        if (!slug || uniPriorities.some(p => p.value === slug)) return;
+
+        const newOption = {
+            label: trimmedLabel,
+            value: slug
+        };
+        setUniPriorities([...uniPriorities, newOption]);
+        setQuickPriority(slug);
+        setNewPriorityLabel('');
+    };
+
+    const handleRemovePriority = (valueToRemove) => {
+        if (uniPriorities.length <= 1) return;
+        setUniPriorities(uniPriorities.filter(p => p.value !== valueToRemove));
+    };
+
     const handleAddRoutineCategory = (e) => {
         e.preventDefault();
         const trimmed = newRoutineCatInput.trim();
@@ -406,8 +491,10 @@ export default function Dashboard({
     const filteredTasks = tasks.filter(task => {
         const matchesNature = filterNature === 'All' || task.badge === filterNature;
         const matchesSubject = filterSubject === 'All Subjects' || task.subject === filterSubject;
+        const taskPrio = (task.priority || 'medium').toLowerCase();
+        const matchesPriority = filterPriority === 'All Priorities' || taskPrio === filterPriority;
         const matchesDate = matchesDateFilter(task.date, filterDate);
-        return matchesNature && matchesSubject && matchesDate;
+        return matchesNature && matchesSubject && matchesPriority && matchesDate;
     });
 
     const capitalize = value =>
@@ -423,6 +510,20 @@ export default function Dashboard({
             `Are you sure you want to delete "${taskTitle}"? This action cannot be undone.`,
             () => {
                 persistTasks(tasks.filter(task => task.id !== id));
+            }
+        );
+    };
+
+    const handleRemoveAllTasks = () => {
+        if (tasks.length === 0) return;
+
+        triggerDeleteConfirmation(
+            'Remove All University Tasks',
+            `Are you sure you want to remove all ${tasks.length} university ${tasks.length === 1 ? 'task' : 'tasks'} from the dashboard? This action cannot be undone.`,
+            () => {
+                persistTasks([]);
+                setEditingUniTaskId(null);
+                setOpenCardMenuId(null);
             }
         );
     };
@@ -456,11 +557,22 @@ export default function Dashboard({
             ? 'All Natures'
             : (uniNatures.find(n => n.value === filterNature)?.label || capitalize(filterNature));
 
+    const activePriorityFilterLabel =
+        filterPriority === 'All Priorities'
+            ? 'All Priorities'
+            : (uniPriorities.find(p => p.value === filterPriority)?.label || capitalize(filterPriority));
+
     const activeDateFilterLabel =
         DATE_FILTER_OPTIONS.find(d => d.value === filterDate)?.label || 'All Dates';
 
     const activeQuickNatureLabel =
         uniNatures.find(n => n.value === quickBadge)?.label || capitalize(quickBadge);
+
+    const activeQuickPriorityObj =
+        uniPriorities.find(p => p.value === quickPriority) || {
+            label: capitalize(quickPriority || 'medium'),
+            value: quickPriority || 'medium'
+        };
 
     const todayStr = formatDisplayDate(new Date());
     const tomorrowDate = new Date();
@@ -484,17 +596,28 @@ export default function Dashboard({
                                 type="button"
                                 className={`taxonomy-tab-btn ${isTaxonomyDrawerOpen ? 'active' : ''}`}
                                 onClick={() => setIsTaxonomyDrawerOpen(!isTaxonomyDrawerOpen)}
-                                data-tooltip="Configure Subjects & Natures"
+                                data-tooltip="Configure Subjects, Natures & Priorities"
                                 data-tooltip-pos="bottom"
                             >
                                 <SlidersHorizontal size={12} />
-                                <span>Subjects &amp; Natures</span>
+                                <span>Configure</span>
                             </button>
-
+                            {tasks.length > 0 && (
+                                <button
+                                    type="button"
+                                    className="stoic-action-btn delete-btn"
+                                    onClick={handleRemoveAllTasks}
+                                    data-tooltip="Remove All Uni. Tasks"
+                                    data-tooltip-pos="bottom"
+                                >
+                                    <Trash2 size={12} />
+                                    <span>Remove All</span>
+                                </button>
+                            )}
                         </div>
                     </div>
 
-                    {/* Global Tabbed Drawer for Subjects & Natures */}
+                    {/* Global Tabbed Drawer for Subjects, Natures & Priorities */}
                     {isTaxonomyDrawerOpen && (
                         <div className="taxonomy-manager-drawer">
                             <div className="taxonomy-drawer-top">
@@ -504,7 +627,7 @@ export default function Dashboard({
                                         className={`taxonomy-subtab ${taxonomyTab === 'university' ? 'active' : ''}`}
                                         onClick={() => setTaxonomyTab('university')}
                                     >
-                                        University Subjects &amp; Natures
+                                        University Subjects, Natures &amp; Priorities
                                     </button>
                                     <button
                                         type="button"
@@ -524,7 +647,7 @@ export default function Dashboard({
                             </div>
 
                             {taxonomyTab === 'university' ? (
-                                <div className="taxonomy-grid-2col">
+                                <div className="taxonomy-grid-3col">
                                     <div className="taxonomy-section">
                                         <div className="taxonomy-section-title">Subjects</div>
                                         <form onSubmit={handleAddSubject} className="taxonomy-add-form">
@@ -580,6 +703,39 @@ export default function Dashboard({
                                                             type="button"
                                                             onClick={() => handleRemoveNature(nat.value)}
                                                             className="taxonomy-chip-remove"
+                                                        >
+                                                            <X size={10} />
+                                                        </button>
+                                                    )}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="taxonomy-section">
+                                        <div className="taxonomy-section-title">Priorities</div>
+                                        <form onSubmit={handleAddPriority} className="taxonomy-add-form">
+                                            <input
+                                                type="text"
+                                                placeholder="Add priority (e.g. Critical)..."
+                                                value={newPriorityLabel}
+                                                onChange={(e) => setNewPriorityLabel(e.target.value)}
+                                                className="taxonomy-input"
+                                            />
+                                            <button type="submit" className="taxonomy-add-btn">
+                                                <Plus size={12} /> Add
+                                            </button>
+                                        </form>
+                                        <div className="taxonomy-chip-list">
+                                            {uniPriorities.map(prio => (
+                                                <span key={prio.value} className="taxonomy-chip">
+                                                    <span>{prio.label}</span>
+                                                    {uniPriorities.length > 1 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemovePriority(prio.value)}
+                                                            className="taxonomy-chip-remove"
+                                                            aria-label={`Remove ${prio.label} priority`}
                                                         >
                                                             <X size={10} />
                                                         </button>
@@ -684,7 +840,7 @@ export default function Dashboard({
                                 <button
                                     type="button"
                                     className="uni-quick-chip date-chip"
-                                    data-tooltip="Choose Date"
+                                    data-tooltip="Choose Created Date"
                                 >
                                     <Calendar size={11} />
                                     <span>{quickDate}</span>
@@ -693,7 +849,7 @@ export default function Dashboard({
 
                                 {hoveredQuickMenu === 'date' && (
                                     <div className="uni-quick-popover right-aligned hover-popover">
-                                        <div className="uni-quick-popover-title">Task Date</div>
+                                        <div className="uni-quick-popover-title">Created Date</div>
                                         <button
                                             type="button"
                                             className={`uni-quick-popover-item ${normalizeDateStr(quickDate) === normalizeDateStr(todayStr) ? 'active' : ''}`}
@@ -721,6 +877,41 @@ export default function Dashboard({
                                             placeholder="Dec 8, 2026"
                                             className="uni-quick-date-custom"
                                         />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Hover Priority Tag Dropdown (No Icons) */}
+                            <div
+                                className="uni-quick-chip-wrap hover-menu-anchor"
+                                onMouseEnter={() => setHoveredQuickMenu('priority')}
+                                onMouseLeave={() => setHoveredQuickMenu(null)}
+                            >
+                                <button
+                                    type="button"
+                                    className={`uni-quick-chip priority-tag ${getPriorityTagClass(activeQuickPriorityObj.value)} ${hoveredQuickMenu === 'priority' ? 'active' : ''}`}
+                                    data-tooltip="Choose Priority"
+                                >
+                                    <span>{activeQuickPriorityObj.label}</span>
+                                    <ChevronDown size={11} />
+                                </button>
+                                {hoveredQuickMenu === 'priority' && (
+                                    <div className="uni-quick-popover right-aligned hover-popover">
+                                        <div className="uni-quick-popover-title">Priority</div>
+                                        {uniPriorities.map(opt => (
+                                            <button
+                                                key={opt.value}
+                                                type="button"
+                                                className={`uni-quick-popover-item ${quickPriority === opt.value ? 'active' : ''}`}
+                                                onClick={() => {
+                                                    setQuickPriority(opt.value);
+                                                    setHoveredQuickMenu(null);
+                                                    quickInputRef.current?.focus();
+                                                }}
+                                            >
+                                                <span>{opt.label}</span>
+                                            </button>
+                                        ))}
                                     </div>
                                 )}
                             </div>
@@ -775,7 +966,7 @@ export default function Dashboard({
                         </div>
                     </form>
 
-                    {/* Hover Filter Toolbar (Subject, Nature & Date) */}
+                    {/* Hover Filter Toolbar (Subject, Nature, Priority, Date & Reset) */}
                     <div className="uni-filter-row">
                         <div
                             className="collapsible-filter-wrapper hover-menu-anchor"
@@ -854,6 +1045,48 @@ export default function Dashboard({
 
                         <div
                             className="collapsible-filter-wrapper hover-menu-anchor"
+                            onMouseEnter={() => setHoveredFilterMenu('priority')}
+                            onMouseLeave={() => setHoveredFilterMenu(null)}
+                        >
+                            <button type="button" data-tooltip="Filter Priorities" className="collapsible-filter-trigger">
+                                <Filter size={13} />
+                                <span>{activePriorityFilterLabel}</span>
+                                <ChevronDown size={13} />
+                            </button>
+
+                            {hoveredFilterMenu === 'priority' && (
+                                <div className="collapsible-filter-dropdown hover-popover">
+                                    <button
+                                        type="button"
+                                        className={`filter-dropdown-pill ${filterPriority === 'All Priorities' ? 'active' : ''}`}
+                                        onClick={() => {
+                                            setFilterPriority('All Priorities');
+                                            setHoveredFilterMenu(null);
+                                        }}
+                                    >
+                                        <span>All Priorities</span>
+                                    </button>
+                                    {uniPriorities.map(prio => (
+                                        <button
+                                            key={prio.value}
+                                            type="button"
+                                            className={`filter-dropdown-pill ${filterPriority === prio.value ? 'active' : ''}`}
+                                            onClick={() => {
+                                                setFilterPriority(prio.value);
+                                                setHoveredFilterMenu(null);
+                                            }}
+                                        >
+                                            <span className={`priority-tag ${getPriorityTagClass(prio.value)}`}>
+                                                {prio.label}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div
+                            className="collapsible-filter-wrapper hover-menu-anchor"
                             onMouseEnter={() => setHoveredFilterMenu('date')}
                             onMouseLeave={() => setHoveredFilterMenu(null)}
                         >
@@ -881,6 +1114,18 @@ export default function Dashboard({
                                 </div>
                             )}
                         </div>
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                className="collapsible-filter-trigger"
+                                onClick={handleResetAllFilters}
+                                data-tooltip="Reset All Filters"
+                            >
+                                <RotateCcw size={12} />
+                                <span>Reset Filters</span>
+                            </button>
+                        )}
                     </div>
 
                     <div className="tasks-scroll-container">
@@ -892,20 +1137,38 @@ export default function Dashboard({
                                         : 'No tasks match your selected filters.'}
                                 </p>
 
-                                <button
-                                    type="button"
-                                    className="empty-add-task-btn"
-                                    onClick={() => quickInputRef.current?.focus()}
-                                >
-                                    <Plus size={16} />
-                                    <span>Add University Task</span>
-                                </button>
+                                {tasks.length === 0 ? (
+                                    <button
+                                        type="button"
+                                        className="empty-add-task-btn"
+                                        onClick={() => quickInputRef.current?.focus()}
+                                    >
+                                        <Plus size={16} />
+                                        <span>Add University Task</span>
+                                    </button>
+                                ) : (
+                                    hasActiveFilters && (
+                                        <button
+                                            type="button"
+                                            className="empty-add-task-btn"
+                                            onClick={handleResetAllFilters}
+                                        >
+                                            <RotateCcw size={14} />
+                                            <span>Reset All Filters</span>
+                                        </button>
+                                    )
+                                )}
                             </div>
                         ) : (
                             <div className="tasks-grid-wrapped">
                                 {filteredTasks.map(task => {
                                     const matchedNature = uniNatures.find(n => n.value === task.badge);
                                     const displayBadgeLabel = matchedNature ? matchedNature.label : capitalize(task.badge);
+
+                                    const taskPriorityVal = (task.priority || 'medium').toLowerCase();
+                                    const matchedPriority = uniPriorities.find(p => p.value === taskPriorityVal);
+                                    const displayPriorityLabel = matchedPriority ? matchedPriority.label : capitalize(taskPriorityVal);
+
                                     const isEditingThis = editingUniTaskId === task.id;
                                     const isMenuOpen = openCardMenuId === task.id;
                                     const subjectChoices = uniSubjects.includes(task.subject)
@@ -914,6 +1177,12 @@ export default function Dashboard({
                                     const editNatureLabel =
                                         uniNatures.find(n => n.value === editUniDraft.badge)?.label ||
                                         capitalize(editUniDraft.badge);
+
+                                    const editPriorityObj =
+                                        uniPriorities.find(p => p.value === editUniDraft.priority) || {
+                                            label: capitalize(editUniDraft.priority || 'medium'),
+                                            value: editUniDraft.priority || 'medium'
+                                        };
 
                                     return (
                                         <div
@@ -1034,30 +1303,65 @@ export default function Dashboard({
                                                             }}
                                                         />
 
-                                                        <input
-                                                            type="text"
-                                                            value={editUniDraft.date}
-                                                            onChange={(e) => setEditUniDraft(prev => ({ ...prev, date: e.target.value }))}
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Enter') {
-                                                                    e.preventDefault();
-                                                                    handleSaveUniInlineEdit(task.id);
-                                                                } else if (e.key === 'Escape') {
-                                                                    e.preventDefault();
-                                                                    handleCancelUniInlineEdit();
-                                                                }
-                                                            }}
-                                                            className="task-date"
-                                                            placeholder="Date (e.g. Dec 8, 2026)"
-                                                            aria-label="Task date"
-                                                            style={{
-                                                                width: '100%',
-                                                                background: 'transparent',
-                                                                border: 'none',
-                                                                outline: 'none',
-                                                                padding: 0
-                                                            }}
-                                                        />
+                                                        <div className="task-meta-footer">
+                                                            <input
+                                                                type="text"
+                                                                value={editUniDraft.date}
+                                                                onChange={(e) => setEditUniDraft(prev => ({ ...prev, date: e.target.value }))}
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === 'Enter') {
+                                                                        e.preventDefault();
+                                                                        handleSaveUniInlineEdit(task.id);
+                                                                    } else if (e.key === 'Escape') {
+                                                                        e.preventDefault();
+                                                                        handleCancelUniInlineEdit();
+                                                                    }
+                                                                }}
+                                                                className="task-date"
+                                                                placeholder="Created Date: Dec 8, 2026"
+                                                                aria-label="Created date"
+                                                                style={{
+                                                                    flex: 1,
+                                                                    minWidth: 0,
+                                                                    background: 'transparent',
+                                                                    border: 'none',
+                                                                    outline: 'none',
+                                                                    padding: 0
+                                                                }}
+                                                            />
+
+                                                            <div className="uni-quick-chip-wrap">
+                                                                <button
+                                                                    type="button"
+                                                                    className={`priority-tag ${getPriorityTagClass(editPriorityObj.value)}`}
+                                                                    onClick={() =>
+                                                                        setOpenEditPicker(prev => (prev === 'priority' ? null : 'priority'))
+                                                                    }
+                                                                >
+                                                                    <span>{editPriorityObj.label}</span>
+                                                                    <ChevronDown size={10} style={{ marginLeft: '3px' }} />
+                                                                </button>
+
+                                                                {openEditPicker === 'priority' && (
+                                                                    <div className="uni-quick-popover right-aligned">
+                                                                        <div className="uni-quick-popover-title">Choose Priority</div>
+                                                                        {uniPriorities.map(opt => (
+                                                                            <button
+                                                                                key={opt.value}
+                                                                                type="button"
+                                                                                className={`uni-quick-popover-item ${editUniDraft.priority === opt.value ? 'active' : ''}`}
+                                                                                onClick={() => {
+                                                                                    setEditUniDraft(prev => ({ ...prev, priority: opt.value }));
+                                                                                    setOpenEditPicker(null);
+                                                                                }}
+                                                                            >
+                                                                                <span>{opt.label}</span>
+                                                                            </button>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
 
                                                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', marginTop: '4px' }}>
                                                             <button
@@ -1151,12 +1455,14 @@ export default function Dashboard({
                                                         <div className="task-title">
                                                             {task.title}
                                                         </div>
-                                                        {task.date && (
+                                                        <div className="task-meta-footer">
                                                             <div className="task-date">
-                                                                <Calendar size={11} style={{ display: 'inline', marginRight: '4px', verticalAlign: '-1px' }} />
-                                                                {task.date}
+                                                                Created Date: {task.date || todayStr}
                                                             </div>
-                                                        )}
+                                                            <span className={`priority-tag ${getPriorityTagClass(taskPriorityVal)}`}>
+                                                                {displayPriorityLabel}
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </>
                                             )}

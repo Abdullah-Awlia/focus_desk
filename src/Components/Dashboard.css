@@ -134,7 +134,7 @@
 }
 
 /* =========================================================
-   SUBJECTS & NATURES TAXONOMY DRAWER
+   SUBJECTS, NATURES & PRIORITIES TAXONOMY DRAWER
 ========================================================= */
 
 .taxonomy-tab-btn {
@@ -188,11 +188,11 @@
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 14px;
+    padding: 18px;
     margin-bottom: 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     min-width: 0;
     overflow-x: hidden;
     flex-shrink: 0;
@@ -261,14 +261,14 @@
     transform: scale(0.92);
 }
 
-.taxonomy-grid-2col {
+.taxonomy-grid-3col {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
 }
 
-@media (max-width: 760px) {
-    .taxonomy-grid-2col {
+@media (max-width: 960px) {
+    .taxonomy-grid-3col {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -277,10 +277,11 @@
     background: var(--bg-card);
     border: 1px solid var(--border-light);
     border-radius: var(--radius-sm);
-    padding: 12px;
+    padding: 14px;
+    min-height: 220px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
 }
 
@@ -343,29 +344,32 @@
 .taxonomy-chip-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    max-height: 112px;
+    align-content: flex-start;
+    gap: 7px;
+    min-height: 125px;
+    max-height: 175px;
     overflow-y: auto;
     overflow-x: hidden;
+    padding-right: 2px;
 }
 
 .taxonomy-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 9px;
+    padding: 5px 10px;
     border-radius: var(--radius-sm);
     background: var(--bg-subtle);
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-color);
     font-size: 11px;
-    font-weight: 650;
+    font-weight: 700;
     color: var(--text-heading);
     max-width: 100%;
     transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .taxonomy-chip:hover {
-    border-color: var(--border-color);
+    border-color: var(--border-strong);
     background: var(--bg-card);
 }
 
@@ -859,6 +863,34 @@ body:has(.gemini-sidebar.is-collapsed) .tasks-grid-wrapped {
     white-space: nowrap;
 }
 
+/* Distinct Chamfered Priority Tag (Deliberately Different from Rounded Nature Pills) */
+.priority-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    border-left-width: 3px;
+    background: var(--bg-subtle);
+    color: var(--text-heading);
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.35;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.uni-quick-chip.priority-tag {
+    padding: 4px 9px;
+    font-size: 10.5px;
+    border-radius: 6px;
+}
+
 /* Soft Task Nature Pills */
 .badge-assignment,
 .badge-option.selected-assignment {
@@ -1044,7 +1076,7 @@ body:has(.gemini-sidebar.is-collapsed) .tasks-grid-wrapped {
 .task-details-box {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     background: var(--bg-card);
     padding: 10px 12px;
     border-radius: var(--radius-sm);
@@ -1061,11 +1093,22 @@ body:has(.gemini-sidebar.is-collapsed) .tasks-grid-wrapped {
     overflow-wrap: anywhere;
 }
 
+.task-meta-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
 .task-date {
     font-size: 11px;
     font-weight: 600;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .stoic-action-btn {
@@ -1201,4 +1244,114 @@ body:has(.gemini-sidebar.is-collapsed) .tasks-grid-wrapped {
         animation: none !important;
         transition: none !important;
     }
+}
+
+/* =========================================================
+   MONOCHROME / NON-COLOR PRIORITY BADGE SYSTEM (APPEND)
+   Uses border style, framing, weight & subtle pattern—no colors
+========================================================= */
+
+.priority-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-heading);
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    line-height: 1.35;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Highest urgency: inverted solid ink block */
+.priority-tag-now {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
+    font-weight: 900;
+    letter-spacing: 0.1em;
+}
+
+/* High urgency: double border frame */
+.priority-tag-high {
+    background: transparent;
+    color: var(--text-heading);
+    padding: 1px 8px;
+    font-weight: 800;
+}
+
+/* Medium urgency: crisp solid frame with subtle diagonal stripe texture */
+.priority-tag-medium {
+    background-image: repeating-linear-gradient(-45deg,
+            transparent,
+            transparent 4px,
+            var(--border-light) 4px,
+            var(--border-light) 5px);
+    background-color: var(--bg-card);
+    color: var(--text-body);
+    border: 1px solid var(--border-color);
+    font-weight: 700;
+}
+
+/* Low urgency: dashed outline + muted text */
+.priority-tag-low {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-color);
+    font-weight: 600;
+}
+
+/* Custom priorities (e.g. Tomorrow, Next Sunday): bottom-bar / bracketed style */
+.priority-tag-custom {
+    background: transparent;
+    color: var(--text-heading);
+    border: 1px solid var(--border-color);
+    border-bottom: 2px solid var(--text-heading);
+    border-radius: 3px;
+    font-weight: 750;
+}
+
+/* Match quick-create chip when used as priority selector */
+.uni-quick-chip.priority-tag {
+    padding: 4px 9px;
+    font-size: 10.5px;
+}
+
+/* =========================================================
+   UNIFIED HIGH / MEDIUM / LOW PRIORITY STYLE & ACTIVE STATE (APPEND)
+========================================================= */
+
+.priority-tag-high,
+.priority-tag-medium,
+.priority-tag-low {
+    background: transparent;
+    color: var(--text-heading);
+    padding: 1px 8px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.priority-tag-high.active,
+.priority-tag-medium.active,
+.priority-tag-low.active,
+.uni-quick-popover-item.active .priority-tag-high,
+.uni-quick-popover-item.active .priority-tag-medium,
+.uni-quick-popover-item.active .priority-tag-low,
+.filter-dropdown-pill.active .priority-tag-high,
+.filter-dropdown-pill.active .priority-tag-medium,
+.filter-dropdown-pill.active .priority-tag-low {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border-style: solid;
+    border-width: 1.5px;
+    border-color: var(--text-heading);
+    padding: 2px 8px;
+    box-shadow: 0 0 0 2px var(--accent-soft);
 }

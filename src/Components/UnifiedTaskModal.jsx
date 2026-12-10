@@ -36,6 +36,13 @@ const DEFAULT_NATURES = [
     { label: 'Practical', value: 'practical' }
 ];
 
+const DEFAULT_PRIORITIES = [
+    { label: 'Now', value: 'now' },
+    { label: 'High', value: 'high' },
+    { label: 'Medium', value: 'medium' },
+    { label: 'Low', value: 'low' }
+];
+
 const DEFAULT_ROUTINE_CATEGORIES = [
     'Development',
     'Leadership',
@@ -113,6 +120,37 @@ const readNaturesFromStorage = () => {
     }
 };
 
+const readPrioritiesFromStorage = () => {
+    try {
+        const raw = localStorage.getItem('focusdesk_uni_priorities');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_PRIORITIES;
+
+        const normalized = parsed
+            .map((item) => {
+                if (typeof item === 'string') {
+                    const label = item.trim();
+                    const value = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                    return label && value ? { label, value } : null;
+                }
+                if (item && (item.value || item.label)) {
+                    const label = String(item.label || item.value).trim();
+                    const value = String(item.value || label)
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, '-')
+                        .replace(/^-|-$/g, '');
+                    return label && value ? { label, value } : null;
+                }
+                return null;
+            })
+            .filter(Boolean);
+
+        return normalized.length > 0 ? normalized : DEFAULT_PRIORITIES;
+    } catch {
+        return DEFAULT_PRIORITIES;
+    }
+};
+
 const readRoutineCategoriesFromStorage = () => {
     try {
         const raw = localStorage.getItem('focusdesk_routine_categories');
@@ -125,6 +163,14 @@ const readRoutineCategoriesFromStorage = () => {
     } catch {
         return DEFAULT_ROUTINE_CATEGORIES;
     }
+};
+
+const getModalPriorityClass = (value) => {
+    const clean = String(value || 'medium').toLowerCase();
+    if (clean === 'now' || clean === 'high' || clean === 'medium' || clean === 'low') {
+        return `priority-badge-${clean}`;
+    }
+    return 'priority-badge-custom';
 };
 
 export default function UnifiedTaskModal({
@@ -142,26 +188,31 @@ export default function UnifiedTaskModal({
 }) {
     const [subjects, setSubjects] = useState(readSubjectsFromStorage);
     const [natures, setNatures] = useState(readNaturesFromStorage);
+    const [priorities, setPriorities] = useState(readPrioritiesFromStorage);
     const [routineCategories, setRoutineCategories] = useState(readRoutineCategoriesFromStorage);
 
     const [mode, setMode] = useState(initialMode);
     const [title, setTitle] = useState('');
     const [subject, setSubject] = useState(() => readSubjectsFromStorage()[0]);
     const [badge, setBadge] = useState(() => readNaturesFromStorage()[0]?.value || 'assignment');
+    const [priority, setPriority] = useState(() => readPrioritiesFromStorage()[2]?.value || 'medium');
     const [routineCategory, setRoutineCategory] = useState(() => readRoutineCategoriesFromStorage()[0]);
     const [dateStr, setDateStr] = useState(() => formatStandardDate(calendarDate || initialDate));
 
     const refreshTaxonomyFromStorage = useCallback(() => {
         const nextSubjects = readSubjectsFromStorage();
         const nextNatures = readNaturesFromStorage();
+        const nextPriorities = readPrioritiesFromStorage();
         const nextCategories = readRoutineCategoriesFromStorage();
 
         setSubjects(nextSubjects);
         setNatures(nextNatures);
+        setPriorities(nextPriorities);
         setRoutineCategories(nextCategories);
 
         setSubject((prev) => (nextSubjects.includes(prev) ? prev : nextSubjects[0]));
         setBadge((prev) => (nextNatures.some((n) => n.value === prev) ? prev : nextNatures[0].value));
+        setPriority((prev) => (nextPriorities.some((p) => p.value === prev) ? prev : (nextPriorities[2]?.value || nextPriorities[0].value)));
         setRoutineCategory((prev) => (nextCategories.includes(prev) ? prev : nextCategories[0]));
     }, []);
 
@@ -171,6 +222,7 @@ export default function UnifiedTaskModal({
         refreshTaxonomyFromStorage();
         const nextSubjects = readSubjectsFromStorage();
         const nextNatures = readNaturesFromStorage();
+        const nextPriorities = readPrioritiesFromStorage();
         const nextCategories = readRoutineCategoriesFromStorage();
 
         if (editingTask) {
@@ -182,12 +234,18 @@ export default function UnifiedTaskModal({
                     ? editingTask.badge
                     : nextNatures[0].value
             );
+            setPriority(
+                nextPriorities.some((p) => p.value === editingTask.priority)
+                    ? editingTask.priority
+                    : (nextPriorities[2]?.value || nextPriorities[0].value)
+            );
             setDateStr(formatStandardDate(editingTask.date || calendarDate || initialDate));
         } else if (calendarDate) {
             setMode('university');
             setTitle('');
             setSubject(nextSubjects[0]);
             setBadge(nextNatures[0].value);
+            setPriority(nextPriorities[2]?.value || nextPriorities[0].value);
             setRoutineCategory(nextCategories[0]);
             setDateStr(formatStandardDate(calendarDate));
         } else {
@@ -195,6 +253,7 @@ export default function UnifiedTaskModal({
             setTitle('');
             setSubject(nextSubjects[0]);
             setBadge(nextNatures[0].value);
+            setPriority(nextPriorities[2]?.value || nextPriorities[0].value);
             setRoutineCategory(nextCategories[0]);
             setDateStr(formatStandardDate(initialDate));
         }
@@ -206,6 +265,7 @@ export default function UnifiedTaskModal({
                 !e.key ||
                 e.key === 'focusdesk_uni_subjects' ||
                 e.key === 'focusdesk_uni_natures' ||
+                e.key === 'focusdesk_uni_priorities' ||
                 e.key === 'focusdesk_routine_categories'
             ) {
                 refreshTaxonomyFromStorage();
@@ -273,6 +333,7 @@ export default function UnifiedTaskModal({
                     subject,
                     title: trimmedTitle,
                     badge,
+                    priority,
                     date: formattedDate
                 }
                 : {
@@ -280,6 +341,7 @@ export default function UnifiedTaskModal({
                     subject,
                     title: trimmedTitle,
                     badge,
+                    priority,
                     date: formattedDate,
                     subtasks: []
                 };
@@ -294,6 +356,20 @@ export default function UnifiedTaskModal({
         const found = natures.find((n) => n.value === value);
         if (found) return found.label;
         return value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Task';
+    };
+
+    const getPriorityLabel = (value) => {
+        const found = priorities.find((p) => p.value === value);
+        if (found) return found.label;
+        return value ? value.charAt(0).toUpperCase() + value.slice(1) : 'Medium';
+    };
+
+    const getPriorityTagClass = (value) => {
+        const clean = String(value || 'medium').toLowerCase();
+        if (clean === 'now' || clean === 'high' || clean === 'medium' || clean === 'low') {
+            return `priority-tag-${clean}`;
+        }
+        return 'priority-tag-custom';
     };
 
     return (
@@ -342,44 +418,50 @@ export default function UnifiedTaskModal({
                                 </div>
                             ) : (
                                 <div className="unified-scheduled-list">
-                                    {scheduledTasksForDate.map((task) => (
-                                        <div key={task.id} className="unified-scheduled-item">
-                                            <div className="unified-scheduled-info">
-                                                <div className="unified-scheduled-meta">
-                                                    <span className={`badge-pill badge-${task.badge}`}>
-                                                        {getNatureLabel(task.badge)}
-                                                    </span>
-                                                    <span className="unified-scheduled-subject">
-                                                        {task.subject}
-                                                    </span>
+                                    {scheduledTasksForDate.map((task) => {
+                                        const taskPrio = (task.priority || 'medium').toLowerCase();
+                                        return (
+                                            <div key={task.id} className="unified-scheduled-item">
+                                                <div className="unified-scheduled-info">
+                                                    <div className="unified-scheduled-meta">
+                                                        <span className={`badge-pill badge-${task.badge}`}>
+                                                            {getNatureLabel(task.badge)}
+                                                        </span>
+                                                        <span className="unified-scheduled-subject">
+                                                            {task.subject}
+                                                        </span>
+                                                        <span className={`priority-tag ${getPriorityTagClass(taskPrio)}`}>
+                                                            {getPriorityLabel(taskPrio)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="unified-scheduled-title">{task.title}</div>
                                                 </div>
-                                                <div className="unified-scheduled-title">{task.title}</div>
-                                            </div>
 
-                                            <div className="unified-scheduled-actions">
-                                                {onMarkDone && (
-                                                    <button
-                                                        type="button"
-                                                        className="unified-icon-btn complete"
-                                                        onClick={(e) => onMarkDone(task, e)}
-                                                        title="Mark Done"
-                                                    >
-                                                        <Check size={14} />
-                                                    </button>
-                                                )}
-                                                {onDeleteTask && (
-                                                    <button
-                                                        type="button"
-                                                        className="unified-icon-btn delete"
-                                                        onClick={() => onDeleteTask(task.id)}
-                                                        title="Delete Task"
-                                                    >
-                                                        <Trash2 size={14} />
-                                                    </button>
-                                                )}
+                                                <div className="unified-scheduled-actions">
+                                                    {onMarkDone && (
+                                                        <button
+                                                            type="button"
+                                                            className="unified-icon-btn complete"
+                                                            onClick={(e) => onMarkDone(task, e)}
+                                                            title="Mark Done"
+                                                        >
+                                                            <Check size={14} />
+                                                        </button>
+                                                    )}
+                                                    {onDeleteTask && (
+                                                        <button
+                                                            type="button"
+                                                            className="unified-icon-btn delete"
+                                                            onClick={() => onDeleteTask(task.id)}
+                                                            title="Delete Task"
+                                                        >
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                         </div>
@@ -426,7 +508,7 @@ export default function UnifiedTaskModal({
 
                         <div className="unified-field-group">
                             <div className="unified-field-label-row">
-                                <label className="unified-field-label">Date</label>
+                                <label className="unified-field-label">Created Date</label>
                                 <button
                                     type="button"
                                     className="unified-today-btn"
@@ -476,6 +558,22 @@ export default function UnifiedTaskModal({
                                                 onClick={() => setBadge(nat.value)}
                                             >
                                                 {nat.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="unified-field-group">
+                                    <label className="unified-field-label">Priority</label>
+                                    <div className="unified-pill-grid">
+                                        {priorities.map((prio) => (
+                                            <button
+                                                key={prio.value}
+                                                type="button"
+                                                className={`unified-choice-pill priority-choice-pill priority-choice-${prio.value} ${priority === prio.value ? 'active' : ''}`}
+                                                onClick={() => setPriority(prio.value)}
+                                            >
+                                                {prio.label}
                                             </button>
                                         ))}
                                     </div>

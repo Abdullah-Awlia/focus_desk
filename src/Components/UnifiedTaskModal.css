@@ -152,6 +152,7 @@
 .unified-choice-pill {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
     padding: 6px 10px;
     border-radius: var(--radius-sm);
     font-size: 11.5px;
@@ -160,6 +161,7 @@
     color: var(--text-muted);
     border: 1px solid var(--border-color);
     cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .unified-choice-pill:hover {
@@ -348,7 +350,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 380px;
+    max-height: 67vh;
     overflow-y: auto;
     padding-right: 4px;
 }
@@ -599,4 +601,42 @@
     color: #0369a1;
     border-color: #0284c7;
     box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
+}
+
+.unified-choice-pill.priority-choice-pill,
+.priority-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.unified-choice-pill.priority-choice-pill:hover .priority-badge-pill:hover {
+    color: var(--text-heading);
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.unified-choice-pill.priority-choice-pill.active .priority-badge-pill:active {
+    background-color: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
+}
+
+/* =========================================================
+   EQUAL SPLIT HEIGHT & UNIFIED PRIORITY TAGS IN MODAL (APPEND)
+========================================================= */
+
+.unified-modal-split-body {
+    align-items: stretch;
+    max-height: 80vh;
+
 }
