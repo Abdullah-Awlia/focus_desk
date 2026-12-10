@@ -1076,7 +1076,7 @@ export default function Dashboard({
                                                 setHoveredFilterMenu(null);
                                             }}
                                         >
-                                            <span className={`priority-tag ${getPriorityTagClass(prio.value)}`}>
+                                            <span>
                                                 {prio.label}
                                             </span>
                                         </button>
