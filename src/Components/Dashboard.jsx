@@ -288,7 +288,7 @@ const shortSubjectLabel = (sub) => {
     return sub;
 };
 
-function MiniCalendarPicker({ selectedDateStr, onSelectDate, onClose, dropUp = false, shiftX = 0 }) {
+function MiniCalendarPicker({ selectedDateStr, onSelectDate, onClose, dropUp = false, leftOffset = null }) {
     const initialDay = toStartOfDay(selectedDateStr) || toStartOfDay(new Date());
     const [viewMonthDate, setViewMonthDate] = useState(
         () => new Date(initialDay.getFullYear(), initialDay.getMonth(), 1)
@@ -337,8 +337,8 @@ function MiniCalendarPicker({ selectedDateStr, onSelectDate, onClose, dropUp = f
 
     return (
         <div
-            className={`uni-quick-popover right-aligned mini-cal-popover ${dropUp ? 'is-drop-up' : ''}`}
-            style={shiftX ? { transform: `translateX(${shiftX}px)` } : undefined}
+            className={`uni-quick-popover mini-cal-popover ${leftOffset === null ? 'right-aligned' : ''} ${dropUp ? 'is-drop-up' : ''}`}
+            style={leftOffset !== null ? { left: `${leftOffset}px`, right: 'auto' } : undefined}
             role="dialog"
             aria-label="Select due date"
             onClick={(e) => e.stopPropagation()}
@@ -461,7 +461,6 @@ export default function Dashboard({
 
     const [hasTasksScrollbar, setHasTasksScrollbar] = useState(false);
 
-    // Phase-first opacity dim when Done Basket opens
     const [searchQuery, setSearchQuery] = useState('');
     const [filterNature, setFilterNature] = useState('All');
     const [filterSubject, setFilterSubject] = useState('All Subjects');
@@ -501,7 +500,7 @@ export default function Dashboard({
     });
     const [openEditPicker, setOpenEditPicker] = useState(null);
     const [openCardMenuId, setOpenCardMenuId] = useState(null);
-    const [editCalendarPos, setEditCalendarPos] = useState({ dropUp: false, shiftX: 0 });
+    const [editCalendarPos, setEditCalendarPos] = useState({ dropUp: false, leftOffset: null });
 
     const googleTasksRef = useRef(null);
     const quickInputRef = useRef(null);
@@ -520,7 +519,6 @@ export default function Dashboard({
             window.removeEventListener('focus', tickDay);
         };
     }, []);
-
 
     useEffect(() => {
         try {
@@ -545,6 +543,7 @@ export default function Dashboard({
                 setOpenQuickMenu(null);
                 setOpenEditPicker(null);
                 setOpenCardMenuId(null);
+                setEditCalendarPos({ dropUp: false, leftOffset: null });
                 return;
             }
             if (e.type === 'mousedown') {
@@ -554,6 +553,7 @@ export default function Dashboard({
                 }
                 if (!e.target.closest('.uni-quick-chip-wrap')) {
                     setOpenEditPicker(null);
+                    setEditCalendarPos({ dropUp: false, leftOffset: null });
                 }
                 if (!e.target.closest('.task-card-menu-wrap')) {
                     setOpenCardMenuId(null);
@@ -974,6 +974,7 @@ export default function Dashboard({
         setOpenCardMenuId(null);
         setEditingUniTaskId(task.id);
         setOpenEditPicker(null);
+        setEditCalendarPos({ dropUp: false, leftOffset: null });
         setRevealedTaskIds((prev) => (prev.includes(task.id) ? prev : [...prev, task.id]));
         setEditUniDraft({
             title: task.title || '',
@@ -988,6 +989,7 @@ export default function Dashboard({
     const handleCancelUniInlineEdit = useCallback(() => {
         setEditingUniTaskId(null);
         setOpenEditPicker(null);
+        setEditCalendarPos({ dropUp: false, leftOffset: null });
         setEditUniDraft({
             title: '',
             subject: '',
@@ -1024,6 +1026,7 @@ export default function Dashboard({
         );
         setEditingUniTaskId(null);
         setOpenEditPicker(null);
+        setEditCalendarPos({ dropUp: false, leftOffset: null });
     };
 
     const handleDuplicateTask = useCallback((task) => {
@@ -1129,32 +1132,59 @@ export default function Dashboard({
         );
     }, [tasks.length, triggerDeleteConfirmation, persistTasks]);
 
-    const computePopoverPlacement = (triggerEl, { width = 232, height = 260, alignRight = true } = {}) => {
-        if (!triggerEl) return { dropUp: false, shiftX: 0 };
+    const computePopoverPlacement = (triggerEl, { width = 232, height = 265 } = {}) => {
+        if (!triggerEl) return { dropUp: false, leftOffset: null };
+
+        const anchorEl = triggerEl.closest('.uni-quick-chip-wrap') || triggerEl;
+        const anchorRect = anchorEl.getBoundingClientRect();
         const rect = triggerEl.getBoundingClientRect();
-        const sectionEl = triggerEl.closest('.tasks-overview-card');
-        const sectionRect = sectionEl
+        const sectionEl = triggerEl.closest('.tasks-overview-card') || triggerEl.closest('.card');
+        const bounds = sectionEl
             ? sectionEl.getBoundingClientRect()
-            : { left: 0, right: window.innerWidth, bottom: window.innerHeight };
+            : { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
 
-        const pad = 10;
-        const maxBottom = Math.min(sectionRect.bottom, window.innerHeight) - pad;
-        const dropUp = rect.bottom + 6 + height > maxBottom && rect.top - 6 - height > sectionRect.top + pad;
+        const leftPad = 28; // extra space from the left edge of the card
+        const rightPad = 14;
+        const clampedWidth = Math.min(width, Math.max(180, bounds.right - bounds.left - leftPad - rightPad));
 
-        const popLeft = alignRight ? rect.right - width : rect.left;
-        const popRight = alignRight ? rect.right : rect.left + width;
+        const spaceBelow = Math.min(bounds.bottom, window.innerHeight) - rect.bottom - rightPad;
+        const spaceAbove = rect.top - Math.max(bounds.top, 0) - rightPad;
+        const dropUp = spaceBelow < height + 8 && spaceAbove > spaceBelow;
 
-        const minAllowedLeft = sectionRect.left + pad;
-        const maxAllowedRight = sectionRect.right - pad;
+        let desiredViewportLeft = rect.right - clampedWidth;
+        const minViewportLeft = bounds.left + leftPad;
+        const maxViewportLeft = bounds.right - rightPad - clampedWidth;
 
-        let shiftX = 0;
-        if (popLeft < minAllowedLeft) {
-            shiftX = minAllowedLeft - popLeft;
-        } else if (popRight > maxAllowedRight) {
-            shiftX = maxAllowedRight - popRight;
+        if (desiredViewportLeft < minViewportLeft) {
+            desiredViewportLeft = minViewportLeft;
+        } else if (desiredViewportLeft > maxViewportLeft) {
+            desiredViewportLeft = maxViewportLeft;
         }
 
-        return { dropUp, shiftX };
+        const leftOffset = Math.round(desiredViewportLeft - anchorRect.left);
+        return { dropUp, leftOffset };
+    };
+
+    const handleToggleEditDatePicker = (e) => {
+        const opening = openEditPicker !== 'date';
+        const triggerEl = e.currentTarget;
+
+        if (!opening) {
+            setOpenEditPicker(null);
+            setEditCalendarPos({ dropUp: false, leftOffset: null });
+            return;
+        }
+
+        setOpenEditPicker('date');
+        triggerEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                setEditCalendarPos(
+                    computePopoverPlacement(triggerEl, { width: 232, height: 265 })
+                );
+            });
+        });
     };
 
     const activeNatureLabel =
@@ -1507,7 +1537,7 @@ export default function Dashboard({
                                 >
                                     <Calendar size={11} />
                                     <span>{quickDeadline}</span>
-                                    <ChevronDown size={11} />
+                                    <ChevronDown size={10} />
                                 </button>
 
                                 {openQuickMenu === 'date' && (
@@ -2089,21 +2119,7 @@ export default function Dashboard({
                                                                                                 <button
                                                                                                     type="button"
                                                                                                     className="uni-quick-chip date-chip"
-                                                                                                    onClick={(e) => {
-                                                                                                        const opening = openEditPicker !== 'date';
-                                                                                                        if (opening) {
-                                                                                                            setEditCalendarPos(
-                                                                                                                computePopoverPlacement(e.currentTarget, {
-                                                                                                                    width: 232,
-                                                                                                                    height: 265,
-                                                                                                                    alignRight: true
-                                                                                                                })
-                                                                                                            );
-                                                                                                        } else {
-                                                                                                            setEditCalendarPos({ dropUp: false, shiftX: 0 });
-                                                                                                        }
-                                                                                                        setOpenEditPicker((prev) => (prev === 'date' ? null : 'date'));
-                                                                                                    }}
+                                                                                                    onClick={handleToggleEditDatePicker}
                                                                                                 >
                                                                                                     <Calendar size={11} />
                                                                                                     <span>{editUniDraft.date || todayStr}</span>
@@ -2114,7 +2130,7 @@ export default function Dashboard({
                                                                                                     <MiniCalendarPicker
                                                                                                         selectedDateStr={editUniDraft.date}
                                                                                                         dropUp={editCalendarPos.dropUp}
-                                                                                                        shiftX={editCalendarPos.shiftX}
+                                                                                                        leftOffset={editCalendarPos.leftOffset}
                                                                                                         onSelectDate={(formattedDate) => {
                                                                                                             setEditUniDraft((prev) => ({
                                                                                                                 ...prev,
@@ -2126,7 +2142,7 @@ export default function Dashboard({
                                                                                                         }}
                                                                                                         onClose={() => {
                                                                                                             setOpenEditPicker(null);
-                                                                                                            setEditCalendarPos({ dropUp: false, shiftX: 0 });
+                                                                                                            setEditCalendarPos({ dropUp: false, leftOffset: null });
                                                                                                         }}
                                                                                                     />
                                                                                                 )}
@@ -2447,21 +2463,7 @@ export default function Dashboard({
                                                                 <button
                                                                     type="button"
                                                                     className="uni-quick-chip date-chip"
-                                                                    onClick={(e) => {
-                                                                        const opening = openEditPicker !== 'date';
-                                                                        if (opening) {
-                                                                            setEditCalendarPos(
-                                                                                computePopoverPlacement(e.currentTarget, {
-                                                                                    width: 232,
-                                                                                    height: 265,
-                                                                                    alignRight: true
-                                                                                })
-                                                                            );
-                                                                        } else {
-                                                                            setEditCalendarPos({ dropUp: false, shiftX: 0 });
-                                                                        }
-                                                                        setOpenEditPicker((prev) => (prev === 'date' ? null : 'date'));
-                                                                    }}
+                                                                    onClick={handleToggleEditDatePicker}
                                                                 >
                                                                     <Calendar size={11} />
                                                                     <span>{editUniDraft.date || todayStr}</span>
@@ -2472,7 +2474,7 @@ export default function Dashboard({
                                                                     <MiniCalendarPicker
                                                                         selectedDateStr={editUniDraft.date}
                                                                         dropUp={editCalendarPos.dropUp}
-                                                                        shiftX={editCalendarPos.shiftX}
+                                                                        leftOffset={editCalendarPos.leftOffset}
                                                                         onSelectDate={(formattedDate) => {
                                                                             setEditUniDraft((prev) => ({
                                                                                 ...prev,
@@ -2484,7 +2486,7 @@ export default function Dashboard({
                                                                         }}
                                                                         onClose={() => {
                                                                             setOpenEditPicker(null);
-                                                                            setEditCalendarPos({ dropUp: false, shiftX: 0 });
+                                                                            setEditCalendarPos({ dropUp: false, leftOffset: null });
                                                                         }}
                                                                     />
                                                                 )}

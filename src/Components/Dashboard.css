@@ -1697,3 +1697,20 @@ button,
 .dashboard-container.is-basket-dimmed {
     opacity: 0.48;
 }
+
+.mini-cal-popover {
+    min-width: 220px;
+    max-width: min(232px, calc(100vw - 32px));
+    max-height: min(320px, calc(100vh - 48px));
+    overflow-y: auto;
+    padding: 8px;
+    gap: 6px;
+    z-index: 400;
+}
+
+.uni-quick-popover.is-drop-up,
+.mini-cal-popover.is-drop-up,
+.task-card-action-menu.is-drop-up {
+    top: auto;
+    bottom: calc(100% + 6px);
+}

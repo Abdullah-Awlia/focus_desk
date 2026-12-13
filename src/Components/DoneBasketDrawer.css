@@ -15,7 +15,7 @@
 
 .done-basket-drawer {
     position: fixed !important;
-    bottom: 0 !important;
+    bottom: -6vh !important;
     left: 50% !important;
     right: auto !important;
     margin: 0 !important;
@@ -43,7 +43,7 @@
 }
 
 .done-basket-drawer.peeking-drag {
-    transform: translate3d(-50%, calc(100% - 120px), 0) !important;
+    transform: translate3d(-50%, calc(100% - 20vh), 0) !important;
     border-color: var(--accent-border, #818cf8);
 }
 
