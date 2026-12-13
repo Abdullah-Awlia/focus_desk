@@ -2,12 +2,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap');
 @import './animations/liveAnimations.css';
 
-/* =========================================================
-   FOCUSDESK — GLOBAL DESIGN SYSTEM & TOKENS
-   Soft • Symmetrical • Structured • No Horizontal Scroll
-========================================================= */
-
 :root {
+    --navbar-height: 48px;
+    --greeting-height: 0px;
+
     --bg-main: #f6f8fb;
     --bg-card: #ffffff;
     --bg-subtle: #f1f5f9c7;
@@ -119,18 +117,28 @@ body {
 
 .app-workspace-shell {
     min-height: 100vh;
+    height: 100vh;
     width: 100%;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
+    overflow: hidden;
+}
+
+.app-body-layout {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
 }
 
 .page-content-shell {
-    padding: 6px 16px 16px 16px;
-    height: 79vh;
-    max-height: 79vh;
-    width: 100%;
+    padding: 8px 16px 16px 16px;
+    flex: 1 1 auto;
+    height: 100%;
+    max-height: 100%;
     min-width: 0;
     overflow: hidden;
     display: flex;
@@ -140,22 +148,22 @@ body {
 .page-content-shell>* {
     flex: 1 1 auto;
     min-height: 0;
+    min-width: 0;
     width: 100%;
     max-height: 100%;
 }
 
-/* Uniform Page Height Above Closed Done Basket Drawer */
 .dashboard-container,
 .calendar-page-container,
 .timetable-page-container,
 .course-outline-container,
 .academic-view-container {
     width: 100%;
-    height: calc(100vh - var(--navbar-height, 56px) - var(--greeting-height, 64px) - 1vh);
+    height: 100%;
     min-height: 0;
-    max-height: calc(100vh - var(--navbar-height, 56px) - var(--greeting-height, 64px) - 1vh);
-    padding: 6px 2px 16px 4px;
-    margin: 0 auto -3vh auto;
+    max-height: 100%;
+    padding: 0;
+    margin: 0 auto;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -177,16 +185,15 @@ body {
     max-height: 100%;
 }
 
-/* Background Blur & Click Lock When Modals/Drawers Are Open */
-.app-shell-container .sidebar-container,
+.app-shell-container .gemini-sidebar,
 .app-shell-container .app-workspace-shell> :not(.fullscreen-blur-overlay):not(.done-basket-drawer):not(.done-drawer-backdrop) {
-    transition: filter 200ms var(--ease-standard), opacity 200ms var(--ease-standard);
+    transition: opacity 200ms var(--ease-standard);
 }
 
-.app-shell-container.is-background-blurred .sidebar-container,
+.app-shell-container.is-background-blurred .gemini-sidebar,
 .app-shell-container.is-background-blurred .app-workspace-shell> :not(.fullscreen-blur-overlay):not(.done-basket-drawer):not(.done-drawer-backdrop) {
-    filter: blur(4px);
-    opacity: 0.9;
+    filter: none;
+    opacity: 0.55;
     pointer-events: none;
     user-select: none;
 }
@@ -194,11 +201,9 @@ body {
 .fullscreen-blur-overlay {
     position: fixed;
     inset: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(15, 23, 42, 0.42);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    background: rgba(15, 23, 42, 0.25);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     z-index: 999998;
     display: flex;
     align-items: center;
@@ -209,7 +214,7 @@ body {
 }
 
 [data-theme="dark"] .fullscreen-blur-overlay {
-    background: rgba(0, 0, 0, 0.56);
+    background: rgba(0, 0, 0, 0.4);
 }
 
 @keyframes fadeIn {
@@ -222,7 +227,6 @@ body {
     }
 }
 
-/* Subtle Scrollbars */
 * {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
@@ -242,7 +246,6 @@ body {
     border-radius: var(--radius-full);
 }
 
-/* Interactive Controls & Active States */
 button,
 .nav-tab-btn,
 .filter-pill,
@@ -315,7 +318,7 @@ button:active,
 
 body,
 .app-shell-container,
-.sidebar-container,
+.gemini-sidebar,
 .navbar-container,
 .task-item-card,
 .google-tasks-container,
@@ -336,4 +339,66 @@ textarea {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+.cal-agenda-close-btn,
+.taxonomy-close-btn,
+.fab-close-btn,
+.drawer-close-circle {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    outline: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+}
+
+.cal-agenda-close-btn:hover,
+.taxonomy-close-btn:hover,
+.fab-close-btn:hover,
+.drawer-close-circle:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--text-heading);
+    transform: rotate(90deg);
+}
+
+.cal-agenda-close-btn:active,
+.taxonomy-close-btn:active,
+.fab-close-btn:active,
+.drawer-close-circle:active {
+    transform: scale(0.94);
+}
+
+.app-body-layout {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    height: calc(100vh - var(--navbar-height, 48px));
+    overflow: hidden;
+}
+
+.page-content-shell {
+    padding: 8px 12px 16px 12px;
+    flex: 1 1 auto;
+    height: 100%;
+    max-height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }

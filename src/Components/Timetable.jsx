@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Clock, MapPin, User, Bookmark } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, User } from 'lucide-react';
 import './Timetable.css';
 
 const officialTimetableData = [
@@ -28,7 +28,7 @@ const officialTimetableData = [
     {
         day: 'Monday',
         slot: '4',
-        time: '12:30 PM – 01:45 PM (Prayer Break 1:45-2:00)',
+        time: '12:30 PM – 1:45 PM (Prayer 1:45–2:00 PM)',
         isBreak: true,
         blue: { course: 'Prayer Break', room: '-', instructor: 'Break' },
         green: { course: 'Prayer Break', room: '-', instructor: 'Break' }
@@ -38,14 +38,14 @@ const officialTimetableData = [
         slot: '5',
         time: '2:00 PM – 3:15 PM',
         blue: { course: 'Pre Math 1', room: 'Room 34', instructor: 'Ms Ruqiya Ghafoor' },
-        green: { course: 'Pre Math 1', room: 'Room 34', instructor: 'Ms Ruqiya Ghafoor' },
+        green: { course: 'Pre Math 1', room: 'Room 34', instructor: 'Ms Ruqiya Ghafoor' }
     },
     {
         day: 'Monday',
         slot: '6',
         time: '3:15 PM – 4:30 PM',
         blue: { course: 'Pre Math 1', room: 'Room 34', instructor: 'Ms Ruqiya Ghafoor' },
-        green: { course: 'Pre Math 1', room: 'Room 34', instructor: 'Ms Ruqiya Ghafoor' },
+        green: { course: 'Pre Math 1', room: 'Room 34', instructor: 'Ms Ruqiya Ghafoor' }
     },
 
     // --- TUESDAY ---
@@ -54,7 +54,7 @@ const officialTimetableData = [
         slot: '1',
         time: '8:30 AM – 9:45 AM',
         blue: { course: 'Functional English', room: 'Room 27', instructor: 'Ms Fasiha' },
-        green: { course: 'Prog Fundamentals (Lab)', room: 'Room 02 (lab 02)', instructor: 'Mr Khaleeq' }
+        green: { course: 'Prog Fundamentals (Lab)', room: 'Room 02 (Lab 02)', instructor: 'Mr Khaleeq' }
     },
     {
         day: 'Tuesday',
@@ -67,13 +67,13 @@ const officialTimetableData = [
         day: 'Tuesday',
         slot: '3',
         time: '11:10 AM – 12:25 PM',
-        blue: { course: 'AICT lab', room: 'Room 01 (lab 01)', instructor: 'Mr Rehan' },
+        blue: { course: 'AICT Lab', room: 'Room 01 (Lab 01)', instructor: 'Mr Rehan' },
         green: { course: 'Functional English', room: 'Room 29', instructor: 'Ms Hafsa' }
     },
     {
         day: 'Tuesday',
         slot: '4',
-        time: '12:30 PM – 01:45 PM (Prayer Break 1:45-2:00)',
+        time: '12:30 PM – 1:45 PM (Prayer 1:45–2:00 PM)',
         isBreak: true,
         blue: { course: 'AICT (Theory) / Prayer Break', room: 'Room 27', instructor: 'Dr Neelofar' },
         green: { course: 'Prayer Break', room: '-', instructor: 'Break' }
@@ -89,7 +89,7 @@ const officialTimetableData = [
         day: 'Tuesday',
         slot: '6',
         time: '3:15 PM – 4:30 PM',
-        blue: { course: 'Applied Physics (lab)', room: 'Room 27', instructor: 'Mr Talha Ijaz' },
+        blue: { course: 'Applied Physics (Lab)', room: 'Room 27', instructor: 'Mr Talha Ijaz' },
         green: { course: 'Islamic Studies', room: 'Room 29', instructor: 'Ms Farhana Mustafa' }
     },
 
@@ -106,7 +106,7 @@ const officialTimetableData = [
         slot: '2',
         time: '9:50 AM – 11:05 AM',
         blue: { course: 'Applied Physics (Theory)', room: 'Room 27', instructor: 'Mr Nadeem' },
-        green: { course: 'AICT (lab)', room: 'Room 02 (Lab 02)', instructor: 'Mr Rehan' }
+        green: { course: 'AICT (Lab)', room: 'Room 02 (Lab 02)', instructor: 'Mr Rehan' }
     },
     {
         day: 'Wednesday',
@@ -118,9 +118,9 @@ const officialTimetableData = [
     {
         day: 'Wednesday',
         slot: '4',
-        time: '12:30 PM – 01:45 PM (Prayer Break 1:45-2:00)',
+        time: '12:30 PM – 1:45 PM (Prayer 1:45–2:00 PM)',
         isBreak: true,
-        blue: { course: 'Prog Fundamentals (Lab)', room: 'Room 01 (lab 01)', instructor: 'Ms Sadia Zahra' },
+        blue: { course: 'Prog Fundamentals (Lab)', room: 'Room 01 (Lab 01)', instructor: 'Ms Sadia Zahra' },
         green: { course: 'Prog Fundamentals (Theory)', room: 'Room 29', instructor: 'Mr Khaleeq' }
     },
     {
@@ -163,7 +163,7 @@ const officialTimetableData = [
     {
         day: 'Thursday',
         slot: '4',
-        time: '12:30 PM – 01:45 PM (Prayer Break 1:45-2:00)',
+        time: '12:30 PM – 1:45 PM (Prayer 1:45–2:00 PM)',
         isBreak: true,
         blue: { course: 'Prayer Break', room: '-', instructor: 'Break' },
         green: { course: 'Prayer Break', room: '-', instructor: 'Break' }
@@ -189,26 +189,26 @@ const officialTimetableData = [
         slot: '1',
         time: '8:30 AM – 9:45 AM',
         blue: { course: 'Prog Fundamentals (Theory)', room: 'Room 27', instructor: 'Ms Sadia Zahra' },
-        green: { course: 'Applied Physics (lab)', room: 'Room 29', instructor: 'Mr Afraz Danish' }
+        green: { course: 'Applied Physics (Lab)', room: 'Room 29', instructor: 'Mr Afraz Danish' }
     },
     {
         day: 'Friday',
         slot: '2',
         time: '9:50 AM – 11:05 AM',
         blue: { course: 'Prog Fundamentals (Theory)', room: 'Room 27', instructor: 'Ms Sadia Zahra' },
-        green: { course: 'Prog Fundamentals (lab)', room: 'Room 14 (Lab 06)', instructor: 'Mr Khaleeq' }
+        green: { course: 'Prog Fundamentals (Lab)', room: 'Room 14 (Lab 06)', instructor: 'Mr Khaleeq' }
     },
     {
         day: 'Friday',
         slot: '3',
         time: '11:10 AM – 12:25 PM',
-        blue: { course: 'AICT (Lab)', room: 'Room 02(lab 02)', instructor: 'Mr Rehan' },
+        blue: { course: 'AICT (Lab)', room: 'Room 02 (Lab 02)', instructor: 'Mr Rehan' },
         green: { course: 'AICT (Theory)', room: 'Room 29', instructor: 'Dr Neelofar' }
     },
     {
         day: 'Friday',
         slot: '4',
-        time: '12:30 PM – 01:45 PM (Prayer Break 1:45-2:00)',
+        time: '12:30 PM – 1:45 PM (Prayer 1:45–2:00 PM)',
         isBreak: true,
         blue: { course: 'Islamic Studies', room: 'Room 27', instructor: 'Ms Farhana Mustafa' },
         green: { course: 'AICT (Theory)', room: 'Room 29', instructor: 'Dr Nelofar Aslam' }
@@ -228,27 +228,26 @@ export default function Timetable() {
     const [selectedSection, setSelectedSection] = useState('BSCS 1-Blue');
     const [selectedDay, setSelectedDay] = useState('All Days');
 
-    const filteredRows = officialTimetableData.filter(row =>
-        selectedDay === 'All Days' || row.day === selectedDay
+    const filteredRows = officialTimetableData.filter(
+        (row) => selectedDay === 'All Days' || row.day === selectedDay
     );
 
     return (
         <div className="academic-view-container animate-slide-up">
-            <div className="card academic-table-card" style={{ height: '79vh', maxHeight: '79vh' }}>
+            <div className="card academic-table-card">
                 <div className="academic-header">
                     <div className="academic-title-group">
                         <div className="academic-title-row">
                             <CalendarDays size={18} />
-                            <h2>Fall 2026 Department of Computer Science Timetable</h2>
+                            <h2>Timetable</h2>
                         </div>
                         <div className="academic-meta-badges">
-                            <span className="meta-chip">Semester 1st</span>
-                            <span className="meta-chip">Section: {selectedSection}</span>
-                            <span className="meta-chip">Day: {selectedDay}</span>
+                            <span className="meta-chip">Sem 1</span>
+                            <span className="meta-chip">{selectedSection}</span>
+                            <span className="meta-chip">{selectedDay}</span>
                         </div>
                     </div>
 
-                    {/* Section Switcher */}
                     <div className="semester-switcher">
                         <button
                             type="button"
@@ -267,10 +266,9 @@ export default function Timetable() {
                     </div>
                 </div>
 
-                {/* Day Filter Toolbar */}
                 <div className="academic-toolbar-row">
                     <div className="semester-switcher">
-                        {daysList.map(day => (
+                        {daysList.map((day) => (
                             <button
                                 key={day}
                                 type="button"
@@ -283,31 +281,34 @@ export default function Timetable() {
                     </div>
                 </div>
 
-                {/* Rows and Columns Table View */}
                 <div className="academic-table-scroll">
                     <table className="academic-table">
                         <thead>
                             <tr>
                                 <th style={{ width: '110px' }}>Day</th>
                                 <th style={{ width: '70px' }}>Slot</th>
-                                <th style={{ width: '185px' }}>Time</th>
-                                <th>Course Title ({selectedSection})</th>
+                                <th style={{ width: '215px' }}>Time</th>
+                                <th>Course ({selectedSection})</th>
                                 <th style={{ width: '170px' }}>Room</th>
                                 <th style={{ width: '190px' }}>Instructor</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredRows.map((row, index) => {
+                            {filteredRows.map((row) => {
                                 const sectionData = selectedSection === 'BSCS 1-Blue' ? row.blue : row.green;
                                 const isBreak = row.isBreak;
                                 const isFree = sectionData.course === 'Free Slot';
 
                                 return (
                                     <tr
-                                        key={index}
+                                        key={`${row.day}-${row.slot}`}
                                         style={{
-                                            background: isBreak ? 'rgba(34, 197, 94, 0.05)' : isFree ? 'rgba(100, 116, 139, 0.03)' : undefined,
-                                            opacity: isFree ? 0.6 : 1
+                                            background: isBreak
+                                                ? 'var(--bg-subtle)'
+                                                : isFree
+                                                    ? 'var(--bg-subtle)'
+                                                    : undefined,
+                                            opacity: isFree ? 0.65 : 1
                                         }}
                                     >
                                         <td>

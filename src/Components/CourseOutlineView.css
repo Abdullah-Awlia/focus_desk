@@ -44,9 +44,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 16px;
+    padding-bottom: 8px;
     border-bottom: 1px solid var(--border-light);
-    margin-bottom: 16px;
+    margin-bottom: 4px;
     flex-shrink: 0;
 }
 
@@ -78,6 +78,7 @@
     gap: 8px;
 }
 
+/* Pills */
 .meta-chip {
     display: inline-flex;
     align-items: center;
@@ -89,16 +90,15 @@
     border: 1px solid var(--border-light);
     border-radius: var(--radius-sm);
     color: var(--text-body);
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
 .meta-chip.progress-chip {
-    color: var(--text-heading);
+    color: var(--accent-primary);
     border-color: var(--accent-border);
     background: var(--accent-soft);
 }
 
-/* Filter Toolbars & Switchers */
 .academic-toolbar-row {
     display: flex;
     align-items: center;
@@ -146,7 +146,7 @@
 }
 
 .semester-pill:hover {
-    color: var(--text-heading);
+    color: var(--accent-primary);
     background: var(--bg-hover);
 }
 
@@ -155,13 +155,12 @@
 }
 
 .semester-pill.active {
-    background: var(--bg-card);
-    color: var(--text-heading);
-    border-color: var(--border-color);
+    background: var(--accent-primary);
+    color: #ffffff;
+    border-color: var(--accent-primary);
     box-shadow: var(--shadow-xs);
 }
 
-/* Scrollable Table Container */
 .academic-table-scroll {
     flex: 1;
     min-height: 0;
@@ -280,8 +279,8 @@
 }
 
 .status-toggle-btn:hover {
-    border-color: var(--border-strong);
-    color: var(--text-heading);
+    border-color: var(--accent-border);
+    color: var(--accent-primary);
 }
 
 .status-toggle-btn:active {
@@ -289,9 +288,15 @@
 }
 
 .status-toggle-btn.covered {
-    background: var(--text-heading);
-    color: var(--text-inverse);
-    border-color: var(--text-heading);
+    background: #059669;
+    color: #ffffff;
+    border-color: #059669;
+}
+
+[data-theme="dark"] .status-toggle-btn.covered {
+    background: #10b981;
+    color: #0f172a;
+    border-color: #10b981;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -302,4 +307,88 @@
         animation: none !important;
         transition: none !important;
     }
+}
+
+.course-search-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 300px;
+    max-width: 100%;
+    padding: 6px 11px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.course-search-box:focus-within {
+    background: var(--bg-card);
+    border-color: var(--border-strong);
+    outline: none;
+}
+
+.course-search-icon {
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.course-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-heading);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.course-search-input:focus {
+    outline: none;
+}
+
+.course-search-input::placeholder {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.course-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+}
+
+.course-search-clear:hover {
+    color: var(--text-heading);
+    background: var(--bg-hover);
+}
+
+.meta-chip.progress-chip {
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
+}
+
+.semester-pill:hover {
+    color: var(--text-heading);
+    background: var(--bg-hover);
+}
+
+.semester-pill.active {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
+    box-shadow: var(--shadow-xs);
+}
+
+.status-toggle-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-heading);
 }

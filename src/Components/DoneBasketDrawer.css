@@ -1,33 +1,16 @@
-/* =========================================
-   DONE BASKET DRAWER
-   Always-Present Bottom Bar + Drag Peek + Full Open
-========================================= */
-
 .done-drawer-backdrop {
     position: fixed !important;
     inset: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
-    background: rgba(15, 23, 42, 0.42) !important;
-    backdrop-filter: blur(5px) !important;
-    -webkit-backdrop-filter: blur(5px) !important;
+    background: rgba(15, 23, 42, 0.34) !important;
     z-index: 999998 !important;
     pointer-events: auto !important;
-    animation: doneBackdropIn 180ms ease both;
+    transition: opacity 180ms ease-out;
 }
 
 [data-theme="dark"] .done-drawer-backdrop {
-    background: rgba(0, 0, 0, 0.56) !important;
-}
-
-@keyframes doneBackdropIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
+    background: rgba(0, 0, 0, 0.5) !important;
 }
 
 .done-basket-drawer {
@@ -43,47 +26,38 @@
     flex-direction: column;
     overflow: hidden;
     isolation: isolate;
-    opacity: 1 !important;
+    opacity: 1;
     visibility: visible !important;
     background: var(--bg-card, #ffffff);
     border: 1px solid var(--border-color);
     border-bottom: none;
     border-radius: 18px 18px 0 0;
-    box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
     z-index: 1000000 !important;
     pointer-events: auto !important;
     transition:
-        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 240ms ease,
-        border-color 200ms ease,
-        background-color 200ms ease;
+        transform 220ms ease-out,
+        background-color 180ms ease-out,
+        border-color 180ms ease-out,
+        box-shadow 180ms ease-out;
 }
 
-/* Peeks higher when dragging a task card */
 .done-basket-drawer.peeking-drag {
-    transform: translate3d(-50%, calc(100% - 130px), 0) !important;
+    transform: translate3d(-50%, calc(100% - 120px), 0) !important;
     border-color: var(--accent-border, #818cf8);
-    box-shadow: 0 -14px 36px rgba(15, 23, 42, 0.18);
 }
 
-/* Fully open when toggled or when a card is dragged over/dropped */
 .done-basket-drawer.open.fully-expanded,
 .done-basket-drawer.drag-over {
     transform: translate3d(-50%, 0, 0) !important;
-    box-shadow:
-        0 -16px 48px rgba(15, 23, 42, 0.2),
-        0 -2px 8px rgba(15, 23, 42, 0.05);
+    opacity: 1;
+    box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.14);
 }
 
 .done-basket-drawer.drag-over {
     background: #f0fdf4;
     border-color: #86efac;
-    box-shadow: 0 -14px 42px rgba(34, 197, 94, 0.22);
 }
-
-/* =========================================
-   PEEK BAR / DRAWER HANDLE
-========================================= */
 
 .done-drawer-peek-bar {
     position: relative;
@@ -97,16 +71,10 @@
     border-bottom: 1px solid var(--border-light);
     cursor: pointer;
     user-select: none;
-    transition:
-        background-color 180ms ease,
-        border-color 180ms ease;
+    transition: background-color 160ms ease-out;
 }
 
 .done-drawer-peek-bar:hover {
-    background: var(--bg-hover, #e8eef5);
-}
-
-.done-drawer-peek-bar:active {
     background: var(--bg-hover, #e8eef5);
 }
 
@@ -133,10 +101,6 @@
     line-height: 1.4;
 }
 
-/* =========================================
-   DRAWER BODY & CARDS
-========================================= */
-
 .done-drawer-body {
     flex: 1;
     min-height: 0;
@@ -145,6 +109,7 @@
     gap: 18px;
     padding: 20px 24px;
     overflow: hidden;
+    background: var(--bg-card, #ffffff);
 }
 
 .done-drawer-header {
@@ -195,21 +160,13 @@
     font-weight: 650;
     line-height: 1.3;
     cursor: pointer;
-    transition:
-        background-color 180ms ease,
-        border-color 180ms ease,
-        color 180ms ease,
-        transform 120ms ease;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 
 .clear-basket-btn:hover {
     background: #fef2f2;
     border-color: #fca5a5;
     color: #991b1b;
-}
-
-.clear-basket-btn:active {
-    transform: scale(0.96);
 }
 
 .drawer-close-circle {
@@ -225,20 +182,12 @@
     border-radius: 50%;
     color: var(--text-heading);
     cursor: pointer;
-    transition:
-        background-color 180ms ease,
-        border-color 180ms ease,
-        transform 180ms ease;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 
 .drawer-close-circle:hover {
     background: var(--bg-hover);
     border-color: var(--text-muted);
-    transform: rotate(90deg);
-}
-
-.drawer-close-circle:active {
-    transform: scale(0.92);
 }
 
 .completed-items-scroll {
@@ -256,31 +205,35 @@
 .completed-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 12px;
+    align-items: start;
+    gap: 10px;
+}
+
+@media (max-width: 900px) {
+    .completed-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .completed-task-card {
+    position: relative;
     min-width: 0;
+    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    padding: 13px;
+    gap: 8px;
+    padding: 11px 12px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-light);
+    border-left: 3px solid var(--border-color);
     border-radius: var(--radius-md);
-    transition:
-        background-color 180ms ease,
-        border-color 180ms ease,
-        box-shadow 180ms ease,
-        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-sizing: border-box;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 
 .completed-task-card:hover {
     background: var(--bg-card, #ffffff);
     border-color: var(--border-color);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.045);
-    transform: translateY(-2px);
 }
 
 .completed-card-top {
@@ -313,17 +266,12 @@
     font-size: 10px;
     font-weight: 650;
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
 }
 
 .restore-task-btn:hover {
     background: #ecfdf5;
     border-color: #a7f3d0;
     color: #047857;
-}
-
-.restore-task-btn:active {
-    transform: scale(0.95);
 }
 
 .delete-task-perm-btn {
@@ -337,17 +285,12 @@
     border-radius: var(--radius-sm);
     color: var(--text-muted);
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
 }
 
 .delete-task-perm-btn:hover {
     background: #fef2f2;
     border-color: #fecaca;
     color: #dc2626;
-}
-
-.delete-task-perm-btn:active {
-    transform: scale(0.92);
 }
 
 .completed-subject-pill {
@@ -365,18 +308,37 @@
 .completed-task-title {
     margin: 0;
     color: var(--text-heading);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.55;
+    font-size: 12.5px;
+    font-weight: 750;
+    line-height: 1.4;
     text-decoration: line-through;
     text-decoration-color: var(--text-muted);
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .completed-date-stamp {
     margin-top: auto;
     padding-top: 2px;
     color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
     font-size: 10px;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border-light);
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .empty-done-state {
@@ -397,15 +359,4 @@
     color: var(--text-heading);
     font-size: 13px;
     font-weight: 700;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    .done-drawer-backdrop,
-    .done-basket-drawer,
-    .completed-task-card,
-    .drawer-close-circle {
-        animation: none !important;
-        transition: none !important;
-    }
 }

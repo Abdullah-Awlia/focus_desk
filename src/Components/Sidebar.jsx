@@ -22,56 +22,67 @@ import {
 } from 'lucide-react';
 import './Sidebar.css';
 
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'focusdesk_sidebar_collapsed';
+
+const readInitialSidebarCollapsed = () => {
+    try {
+        return localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+        return false;
+    }
+};
+
 const coursesList = [
-    { name: "App. of Info. & Comm. Tech.", icon: Cpu },
-    { name: "Prog Fundamentals", icon: Code },
-    { name: "Applied Physics", icon: Atom },
-    { name: "Functional English", icon: BookText },
-    { name: "Pak Studies", icon: Landmark },
-    { name: "Islamic Studies", icon: Compass }
+    { name: 'App. of Info. & Comm. Tech.', icon: Cpu },
+    { name: 'Prog Fundamentals', icon: Code },
+    { name: 'Applied Physics', icon: Atom },
+    { name: 'Functional English', icon: BookText },
+    { name: 'Pak Studies', icon: Landmark },
+    { name: 'Islamic Studies', icon: Compass }
 ];
 
 const guideItems = [
     {
         icon: Layers,
-        title: 'Add & Card Menu',
-        text: 'Type in the top bar and press Enter to add tasks; open a card’s 3-dot menu to edit, duplicate, or complete it.'
+        title: 'Side-by-Side Work',
+        text: 'Academic tasks sit on one side while Routine, Book, and Home items sit alongside them.'
     },
     {
         icon: Filter,
-        title: 'Smart Filters',
-        text: 'Filter by subject, task nature, or date range and configure custom tags anytime.'
+        title: 'Quick Filtering',
+        text: 'Filter academic tasks by subject, type, priority, or due date in one click.'
     },
     {
         icon: ArrowRightLeft,
-        title: 'Drag & Drop Archive',
-        text: 'Drag a university task card into the Done Basket drawer to mark it finished.'
+        title: 'Done Basket',
+        text: 'Drag a task to Done or open its menu to complete, edit, duplicate, or delete.'
     },
     {
         icon: Calendar,
-        title: 'Calendar Split View',
-        text: 'Click any date in the Calendar tab to inspect and manage tasks scheduled for that day.'
+        title: 'Calendar Day View',
+        text: 'Pick any date on the calendar to review or add items for that day.'
     },
     {
         icon: CheckSquare,
-        title: 'Daily Routine',
-        text: 'Track daily habits and routine tasks in the right panel alongside university tasks.'
+        title: 'Routine, Book & Home',
+        text: 'Track daily habits, reading, and home tasks in the side panel.'
     }
 ];
 
 const shortcutItems = [
-    { keys: 'Alt + 1', label: 'Dashboard Page' },
-    { keys: 'Alt + 2', label: 'Timetable Page' },
-    { keys: 'Alt + 3', label: 'Calendar Page' },
-    { keys: 'Alt + 4', label: 'Course Outlines' },
-    { keys: 'Alt + 0', label: 'About / Landing' },
-    { keys: 'Alt + C', label: 'New Uni Task' },
-    { keys: 'Alt + R', label: 'New Daily Routine' },
-    { keys: 'Alt + B', label: 'Toggle Done Basket' },
-    { keys: 'Alt + S', label: 'Collapse Sidebar' },
+    { keys: 'Alt + 1', label: 'Dashboard' },
+    { keys: 'Alt + 2', label: 'Timetable' },
+    { keys: 'Alt + 3', label: 'Calendar' },
+    { keys: 'Alt + 4', label: 'Courses' },
+    { keys: 'Alt + 0', label: 'About' },
+    { keys: 'Alt + C', label: 'New Task' },
+    { keys: 'Alt + R', label: 'New Routine' },
+    { keys: 'Alt + D', label: 'Toggle Side Panel' },
+    { keys: 'Alt + B', label: 'Done Basket' },
+    { keys: 'Alt + S', label: 'Toggle Sidebar' },
     { keys: 'Alt + T', label: 'Toggle Theme' },
-    { keys: 'Ctrl + K', label: 'AI Command CLI' },
-    { keys: 'Esc', label: 'Close Modal / Drawer' }
+    { keys: 'Ctrl + K', label: 'Command' },
+    { keys: 'Esc', label: 'Close Menu' }
 ];
 
 export default function Sidebar({
@@ -80,11 +91,26 @@ export default function Sidebar({
     darkMode,
     setDarkMode,
     onSelectCourse,
-    onOpenAbout
+    onOpenAbout,
+    isCollapsed: controlledCollapsed,
+    setIsCollapsed: setControlledCollapsed
 }) {
-    const [isCollapsed, setIsCollapsed] = useState(false);
+    const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(readInitialSidebarCollapsed);
     const [isGuideOpen, setIsGuideOpen] = useState(false);
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+
+    const isControlled = typeof controlledCollapsed === 'boolean' && typeof setControlledCollapsed === 'function';
+    const isCollapsed = isControlled ? controlledCollapsed : uncontrolledCollapsed;
+    const setIsCollapsed = isControlled ? setControlledCollapsed : setUncontrolledCollapsed;
+
+    useEffect(() => {
+        if (isControlled) return;
+        try {
+            localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(uncontrolledCollapsed));
+        } catch {
+            // ignore
+        }
+    }, [isControlled, uncontrolledCollapsed]);
 
     useEffect(() => {
         const handleSidebarToggleShortcut = (e) => {
@@ -107,25 +133,24 @@ export default function Sidebar({
 
         window.addEventListener('keydown', handleSidebarToggleShortcut);
         return () => window.removeEventListener('keydown', handleSidebarToggleShortcut);
-    }, []);
+    }, [setIsCollapsed]);
 
     return (
         <aside
             className={`gemini-sidebar ${isCollapsed ? 'is-collapsed' : ''}`}
             data-sidebar-collapsed={isCollapsed ? 'true' : 'false'}
         >
-            {/* Brand Logo & Collapse Toggle */}
             <div className="sidebar-header">
                 {!isCollapsed && (
-                    <div className="sidebar-logo">
-                        <span className="sidebar-logo-badge">FD</span>
-                        <span className="sidebar-logo-title">FocusDesk</span>
-                    </div>
+                    <span className="sidebar-section-title" style={{ marginBottom: 0, padding: 0 }}>
+                        Workspace
+                    </span>
                 )}
 
                 <button
                     type="button"
                     className="sidebar-collapse-btn"
+                    aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                     onClick={() => {
                         setIsCollapsed((prev) => {
                             const next = !prev;
@@ -142,9 +167,8 @@ export default function Sidebar({
             </div>
 
             <div className="sidebar-content">
-                {/* 6 Course Outlines */}
                 <div>
-                    <div className="sidebar-section-title">Course Outlines (6)</div>
+                    {!isCollapsed && <div className="sidebar-section-title">Courses (6)</div>}
                     <div className="sidebar-courses-list">
                         {coursesList.map((courseItem) => {
                             const isActive = activeTab === 'courses' && selectedCourse === courseItem.name;
@@ -160,14 +184,15 @@ export default function Sidebar({
                                     aria-label={courseItem.name}
                                 >
                                     <IconComponent size={14} />
-                                    <span className="sidebar-label-text">{courseItem.name}</span>
+                                    {!isCollapsed && <span className="sidebar-label-text" aria-hidden={isCollapsed}>
+                                        {courseItem.name}
+                                    </span>}
                                 </button>
                             );
                         })}
                     </div>
                 </div>
 
-                {/* Dropdown Interactive Guide */}
                 <div>
                     {!isCollapsed ? (
                         <>
@@ -179,7 +204,7 @@ export default function Sidebar({
                             >
                                 <span className="sidebar-dropdown-label">
                                     <BookOpen size={13} />
-                                    <span>Interactive Guide</span>
+                                    <span>Guide</span>
                                 </span>
                                 <ChevronDown size={14} className="sidebar-dropdown-chevron" />
                             </button>
@@ -210,16 +235,15 @@ export default function Sidebar({
                                 setIsCollapsed(false);
                                 setIsGuideOpen(true);
                             }}
-                            data-tooltip="Interactive Guide"
+                            data-tooltip="Guide"
                             data-tooltip-pos="right"
-                            aria-label="Interactive Guide"
+                            aria-label="Guide"
                         >
                             <BookOpen size={14} />
                         </button>
                     )}
                 </div>
 
-                {/* Keyboard Shortcuts Guide */}
                 <div>
                     {!isCollapsed ? (
                         <>
@@ -231,7 +255,7 @@ export default function Sidebar({
                             >
                                 <span className="sidebar-dropdown-label">
                                     <Keyboard size={13} />
-                                    <span>Keyboard Shortcuts</span>
+                                    <span>Shortcuts</span>
                                 </span>
                                 <ChevronDown size={14} className="sidebar-dropdown-chevron" />
                             </button>
@@ -257,9 +281,9 @@ export default function Sidebar({
                                 setIsCollapsed(false);
                                 setIsShortcutsOpen(true);
                             }}
-                            data-tooltip="Keyboard Shortcuts"
+                            data-tooltip="Shortcuts"
                             data-tooltip-pos="right"
-                            aria-label="Keyboard Shortcuts"
+                            aria-label="Shortcuts"
                         >
                             <Keyboard size={14} />
                         </button>
@@ -267,19 +291,18 @@ export default function Sidebar({
                 </div>
             </div>
 
-            {/* Bottom About & Dark Mode Controls */}
             <div className="sidebar-footer">
                 <div className="sidebar-about-wrap">
                     <button
                         type="button"
                         className={`sidebar-course-item ${activeTab === 'landing' ? 'active' : ''}`}
                         onClick={onOpenAbout}
-                        data-tooltip={isCollapsed ? 'About the App (Alt + 0)' : undefined}
+                        data-tooltip={isCollapsed ? 'About (Alt + 0)' : undefined}
                         data-tooltip-pos="right"
-                        aria-label="About the App"
+                        aria-label="About"
                     >
                         <Info size={14} />
-                        <span className="sidebar-label-text">About the App</span>
+                        {!isCollapsed && <span className="sidebar-label-text">About</span>}
                     </button>
                 </div>
 
@@ -287,12 +310,12 @@ export default function Sidebar({
                     type="button"
                     className="dark-mode-toggle"
                     onClick={() => setDarkMode(!darkMode)}
-                    data-tooltip={isCollapsed ? (darkMode ? 'Light Mode (Alt + T)' : 'Dark Mode (Alt + T)') : undefined}
+                    data-tooltip={isCollapsed ? (darkMode ? 'Light (Alt + T)' : 'Dark (Alt + T)') : undefined}
                     data-tooltip-pos="right"
-                    aria-label={darkMode ? 'Light Mode' : 'Dark Mode'}
+                    aria-label={darkMode ? 'Light' : 'Dark'}
                 >
                     {darkMode ? <Sun size={15} /> : <Moon size={15} />}
-                    <span className="sidebar-label-text">{darkMode ? 'Light Mode' : 'Dark Mode'}</span>
+                    {!isCollapsed && <span className="sidebar-label-text">{darkMode ? 'Light' : 'Dark'}</span>}
                 </button>
             </div>
         </aside>

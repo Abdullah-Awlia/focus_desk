@@ -14,6 +14,14 @@ export default function DoneBasketDrawer({
 }) {
     const [isDragOver, setIsDragOver] = useState(false);
     const [isManuallyClosed, setIsManuallyClosed] = useState(false);
+    const [renderBackdrop, setRenderBackdrop] = useState(false);
+    const [backdropExiting, setBackdropExiting] = useState(false);
+    const [exitingTaskIds, setExitingTaskIds] = useState([]);
+
+    const activeDragging = Boolean(isDraggingTask && !isManuallyClosed);
+    const isFullyOpen = Boolean(isOpen || (isDragOver && !isManuallyClosed));
+    const isDragPeeking = Boolean(activeDragging && !isFullyOpen);
+    const showBackdrop = Boolean(isOpen || activeDragging || isDragOver);
 
     useEffect(() => {
         if (isDraggingTask) {
@@ -28,6 +36,22 @@ export default function DoneBasketDrawer({
             setIsManuallyClosed(false);
         }
     }, [isOpen]);
+
+    useEffect(() => {
+        if (showBackdrop) {
+            setRenderBackdrop(true);
+            setBackdropExiting(false);
+            return;
+        }
+        if (renderBackdrop) {
+            setBackdropExiting(true);
+            const timer = setTimeout(() => {
+                setRenderBackdrop(false);
+                setBackdropExiting(false);
+            }, 200);
+            return () => clearTimeout(timer);
+        }
+    }, [showBackdrop, renderBackdrop]);
 
     const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
@@ -59,26 +83,42 @@ export default function DoneBasketDrawer({
         setIsManuallyClosed(true);
     };
 
+    const animateTaskRemoval = (idsToRemove, onComplete) => {
+        setExitingTaskIds((prev) => Array.from(new Set([...prev, ...idsToRemove])));
+        setTimeout(() => {
+            onComplete();
+            setExitingTaskIds((prev) => prev.filter((id) => !idsToRemove.includes(id)));
+        }, 200);
+    };
+
     const handleRestoreTask = (taskToRestore) => {
-        const updatedCompleted = completedTasks.filter((t) => t.id !== taskToRestore.id);
-        const updatedActive = [taskToRestore, ...tasks];
+        animateTaskRemoval([taskToRestore.id], () => {
+            const updatedCompleted = completedTasks.filter((t) => t.id !== taskToRestore.id);
+            const updatedActive = [taskToRestore, ...tasks];
 
-        setCompletedTasks(updatedCompleted);
-        setTasks(updatedActive);
+            setCompletedTasks(updatedCompleted);
+            setTasks(updatedActive);
 
-        localStorage.setItem('bs_cs_completed_tasks', JSON.stringify(updatedCompleted));
-        localStorage.setItem('bs_cs_tasks', JSON.stringify(updatedActive));
+            localStorage.setItem('bs_cs_completed_tasks', JSON.stringify(updatedCompleted));
+            localStorage.setItem('bs_cs_tasks', JSON.stringify(updatedActive));
+        });
     };
 
     const handleDeletePermanent = (id) => {
-        const updatedCompleted = completedTasks.filter((t) => t.id !== id);
-        setCompletedTasks(updatedCompleted);
-        localStorage.setItem('bs_cs_completed_tasks', JSON.stringify(updatedCompleted));
+        animateTaskRemoval([id], () => {
+            const updatedCompleted = completedTasks.filter((t) => t.id !== id);
+            setCompletedTasks(updatedCompleted);
+            localStorage.setItem('bs_cs_completed_tasks', JSON.stringify(updatedCompleted));
+        });
     };
 
     const handleClearBasket = () => {
-        setCompletedTasks([]);
-        localStorage.removeItem('bs_cs_completed_tasks');
+        if (completedTasks.length === 0) return;
+        const allIds = completedTasks.map((t) => t.id);
+        animateTaskRemoval(allIds, () => {
+            setCompletedTasks([]);
+            localStorage.removeItem('bs_cs_completed_tasks');
+        });
     };
 
     const handleCloseDrawer = () => {
@@ -96,16 +136,11 @@ export default function DoneBasketDrawer({
         }
     };
 
-    const activeDragging = Boolean(isDraggingTask && !isManuallyClosed);
-    const isFullyOpen = Boolean(isOpen || (isDragOver && !isManuallyClosed));
-    const isDragPeeking = Boolean(activeDragging && !isFullyOpen);
-    const showBackdrop = Boolean(isOpen || activeDragging || isDragOver);
-
     return (
         <>
-            {showBackdrop && (
+            {renderBackdrop && (
                 <div
-                    className="done-drawer-backdrop"
+                    className={`done-drawer-backdrop ${backdropExiting ? 'is-unmounting' : 'is-mounting'}`}
                     onClick={handleCloseDrawer}
                 />
             )}
@@ -158,36 +193,42 @@ export default function DoneBasketDrawer({
                             </div>
                         ) : (
                             <div className="completed-grid">
-                                {completedTasks.map((task) => (
-                                    <div key={task.id} className="completed-task-card">
-                                        <div className="completed-card-top">
-                                            <span className={`badge-pill badge-${task.badge}`}>
-                                                {capitalize(task.badge)}
-                                            </span>
-                                            <div className="completed-card-btns">
-                                                <button
-                                                    type="button"
-                                                    className="restore-task-btn"
-                                                    onClick={() => handleRestoreTask(task)}
-                                                    title="Restore task to dashboard"
-                                                >
-                                                    <RotateCcw size={12} /> Restore
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="delete-task-perm-btn"
-                                                    onClick={() => handleDeletePermanent(task.id)}
-                                                    title="Delete permanently"
-                                                >
-                                                    <Trash2 size={13} />
-                                                </button>
+                                {completedTasks.map((task) => {
+                                    const isExiting = exitingTaskIds.includes(task.id);
+                                    return (
+                                        <div
+                                            key={task.id}
+                                            className={`completed-task-card ${isExiting ? 'is-unmounting' : 'is-mounting'}`}
+                                        >
+                                            <div className="completed-card-top">
+                                                <span className={`badge-pill badge-${task.badge}`}>
+                                                    {capitalize(task.badge)}
+                                                </span>
+                                                <div className="completed-card-btns">
+                                                    <button
+                                                        type="button"
+                                                        className="restore-task-btn"
+                                                        onClick={() => handleRestoreTask(task)}
+                                                        title="Restore task to dashboard"
+                                                    >
+                                                        <RotateCcw size={12} /> Restore
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="delete-task-perm-btn"
+                                                        onClick={() => handleDeletePermanent(task.id)}
+                                                        title="Delete permanently"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </div>
                                             </div>
+                                            <div className="completed-subject-pill">{task.subject}</div>
+                                            <div className="completed-task-title">{task.title}</div>
+                                            <div className="completed-date-stamp">Completed: {task.completedAt || task.date}</div>
                                         </div>
-                                        <div className="completed-subject-pill">{task.subject}</div>
-                                        <div className="completed-task-title">{task.title}</div>
-                                        <div className="completed-date-stamp">Completed: {task.completedAt || task.date}</div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
                     </div>

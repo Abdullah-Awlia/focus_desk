@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './Components/Navbar';
+import Sidebar from './Components/Sidebar';
 import Dashboard from './Components/Dashboard';
 import Timetable from './Components/Timetable';
 import CalendarView from './Components/CalendarView';
 import CourseOutlineView from './Components/CourseOutlineView';
-import FloatingActionButton from './Components/FloatingActionButton';
-import UnifiedTaskModal from './Components/UnifiedTaskModal';
-import DeleteConfirmModal from './Components/DeleteConfirmModal';
 import DoneBasketDrawer from './Components/DoneBasketDrawer';
-import GreetingBanner from './Components/GreetingBanner';
-import Sidebar from './Components/Sidebar';
+import DeleteConfirmModal from './Components/DeleteConfirmModal';
 import LandingPage from './Components/LandingPage';
 import AICommandTerminal from './Components/AICommandTerminal';
 
@@ -21,12 +18,24 @@ import {
 import { triggerConfettiBurst } from './animations/GsapInteractive';
 import PageCurtain from './animations/PageCurtain';
 
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'focusdesk_sidebar_collapsed';
+
+const readSidebarCollapsed = () => {
+    try {
+        return localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+        return false;
+    }
+};
+
 export default function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [selectedCourse, setSelectedCourse] = useState('App. of Info. & Comm. Tech.');
     const [isDoneBasketOpen, setIsDoneBasketOpen] = useState(false);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(readSidebarCollapsed);
     const [filterDays, setFilterDays] = useState(null);
     const [isAICommandOpen, setIsAICommandOpen] = useState(false);
+    const [quickFocusTrigger, setQuickFocusTrigger] = useState(0);
 
     const [darkMode, setDarkMode] = useState(() => {
         return localStorage.getItem('focusdesk_dark_mode') === 'true';
@@ -45,17 +54,11 @@ export default function App() {
 
     const [isCurtainActive, setIsCurtainActive] = useState(true);
     const appShellRef = useRef(null);
-    const [curtainLiftCount, setCurtainLiftCount] = useState(0);
     const mainContentRef = useRef(null);
-    const greetingBannerRef = useRef(null);
 
     useAppEntranceAnimation(appShellRef, !isCurtainActive);
     useAmbientLiveAnimations(appShellRef);
     usePageTransitionAnimation(mainContentRef, `${activeTab}-${selectedCourse}`);
-
-    const [calendarModalDate, setCalendarModalDate] = useState(null);
-    const handleOpenCalendarDayModal = (dateStr) => setCalendarModalDate(dateStr);
-    const handleCloseCalendarDayModal = () => setCalendarModalDate(null);
 
     const [deleteModal, setDeleteModal] = useState({
         isOpen: false,
@@ -68,21 +71,16 @@ export default function App() {
         setDeleteModal({ isOpen: true, title, message, onConfirm });
     };
 
-    const [unifiedModalState, setUnifiedModalState] = useState({
-        isOpen: false,
-        mode: 'university',
-        initialDate: '',
-        editingTask: null,
-    });
-
     const [isDraggingTask, setIsDraggingTask] = useState(false);
 
-    const isBackgroundBlurred = Boolean(
-        calendarModalDate ||
-        unifiedModalState.isOpen ||
-        deleteModal.isOpen ||
-        isDoneBasketOpen
-    );
+    const isBackgroundBlurred = Boolean(deleteModal.isOpen);
+
+    const handleTabChange = (nextTab) => {
+        setActiveTab(nextTab);
+        if (nextTab !== 'dashboard') {
+            setIsDoneBasketOpen(false);
+        }
+    };
 
     const handleToggleTheme = (explicitMode) => {
         setIsCurtainActive(true);
@@ -101,44 +99,42 @@ export default function App() {
     }, [darkMode]);
 
     useEffect(() => {
+        try {
+            localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(isSidebarCollapsed));
+        } catch {
+            // ignore
+        }
+    }, [isSidebarCollapsed]);
+
+    useEffect(() => {
         const savedActive = localStorage.getItem('bs_cs_tasks');
         if (savedActive) {
-            try { setTasks(JSON.parse(savedActive)); } catch (e) { }
+            try {
+                setTasks(JSON.parse(savedActive));
+            } catch {
+                // ignore
+            }
         }
 
         const savedCompleted = localStorage.getItem('bs_cs_completed_tasks');
         if (savedCompleted) {
-            try { setCompletedTasks(JSON.parse(savedCompleted)); } catch (e) { }
+            try {
+                setCompletedTasks(JSON.parse(savedCompleted));
+            } catch {
+                // ignore
+            }
         }
     }, []);
 
     const handleSelectCourse = (courseLabel) => {
         setSelectedCourse(courseLabel);
+        setIsDoneBasketOpen(false);
         setActiveTab('courses');
     };
 
-    const handleOpenUnifiedModal = (mode = 'university', initialDate = '', editingTask = null) => {
-        setUnifiedModalState({ isOpen: true, mode, initialDate, editingTask });
-    };
-
-    const handleCloseUnifiedModal = () => {
-        setUnifiedModalState((prev) => ({ ...prev, isOpen: false, editingTask: null }));
-    };
-
-    const handleSaveUniversityTask = (newTask, isEditing = false) => {
-        const taskWithSubtasks = { subtasks: [], ...newTask };
-        const updatedTasks = isEditing
-            ? tasks.map((t) => (t.id === taskWithSubtasks.id ? taskWithSubtasks : t))
-            : [taskWithSubtasks, ...tasks];
-        setTasks(updatedTasks);
-        localStorage.setItem('bs_cs_tasks', JSON.stringify(updatedTasks));
-    };
-
-    const handleSaveRoutineTask = (newRoutineTask) => {
-        const routineWithSubtasks = { subtasks: [], ...newRoutineTask };
-        const updatedRoutine = [routineWithSubtasks, ...routineTasks];
-        setRoutineTasks(updatedRoutine);
-        localStorage.setItem('focusdesk_google_tasks', JSON.stringify(updatedRoutine));
+    const handleFocusQuickAdd = () => {
+        setActiveTab('dashboard');
+        setQuickFocusTrigger((c) => c + 1);
     };
 
     const handleMarkTaskDone = (taskToComplete, event) => {
@@ -171,15 +167,14 @@ export default function App() {
         if (taskFound) {
             handleMarkTaskDone(taskFound);
         }
-        setIsDoneBasketOpen(false);
         setIsDraggingTask(false);
     };
 
     const handleDeleteUniversityTask = (id) => {
         const taskToDelete = tasks.find((t) => t.id === id);
         triggerDeleteConfirmation(
-            'Delete University Task',
-            `Are you sure you want to delete "${taskToDelete ? taskToDelete.title : 'this task'}"?`,
+            'Delete Task',
+            `Delete "${taskToDelete ? taskToDelete.title : 'this task'}"?`,
             () => {
                 const updatedTasks = tasks.filter((t) => t.id !== id);
                 setTasks(updatedTasks);
@@ -200,10 +195,6 @@ export default function App() {
             if (e.key === 'Escape' && !isAICommandOpen) {
                 if (deleteModal.isOpen) {
                     setDeleteModal((prev) => ({ ...prev, isOpen: false }));
-                } else if (calendarModalDate) {
-                    handleCloseCalendarDayModal();
-                } else if (unifiedModalState.isOpen) {
-                    handleCloseUnifiedModal();
                 } else if (isDoneBasketOpen) {
                     setIsDoneBasketOpen(false);
                 }
@@ -217,34 +208,32 @@ export default function App() {
             switch (key) {
                 case '1':
                     e.preventDefault();
-                    setActiveTab('dashboard');
+                    handleTabChange('dashboard');
                     break;
                 case '2':
                     e.preventDefault();
-                    setActiveTab('timetable');
+                    handleTabChange('timetable');
                     break;
                 case '3':
                     e.preventDefault();
-                    setActiveTab('calendar');
+                    handleTabChange('calendar');
                     break;
                 case '4':
                     e.preventDefault();
-                    setActiveTab('courses');
+                    handleTabChange('courses');
                     break;
                 case '0':
                     e.preventDefault();
-                    setActiveTab('landing');
+                    handleTabChange('landing');
                     break;
                 case 'c':
-                    e.preventDefault();
-                    handleOpenUnifiedModal('university', '', null);
-                    break;
                 case 'r':
                     e.preventDefault();
-                    handleOpenUnifiedModal('routine', '', null);
+                    handleFocusQuickAdd();
                     break;
                 case 'b':
                     e.preventDefault();
+                    setActiveTab('dashboard');
                     setIsDoneBasketOpen((prev) => !prev);
                     break;
                 case 't':
@@ -258,14 +247,7 @@ export default function App() {
 
         window.addEventListener('keydown', handleGlobalShortcuts);
         return () => window.removeEventListener('keydown', handleGlobalShortcuts);
-    }, [
-        isAICommandOpen,
-        deleteModal.isOpen,
-        calendarModalDate,
-        unifiedModalState.isOpen,
-        isDoneBasketOpen,
-        darkMode
-    ]);
+    }, [isAICommandOpen, deleteModal.isOpen, isDoneBasketOpen, darkMode]);
 
     return (
         <>
@@ -273,100 +255,83 @@ export default function App() {
                 <PageCurtain
                     onComplete={() => {
                         setIsCurtainActive(false);
-                        setCurtainLiftCount((c) => c + 1);
                     }}
                 />
             )}
 
-            <AICommandTerminal
-                tasks={tasks}
-                setTasks={setTasks}
-                routineTasks={routineTasks}
-                setRoutineTasks={setRoutineTasks}
-                completedTasks={completedTasks}
-                setCompletedTasks={setCompletedTasks}
-                onMarkDone={handleMarkTaskDone}
-                onSelectCourse={handleSelectCourse}
-                darkMode={darkMode}
-                setDarkMode={handleToggleTheme}
-                setActiveTab={setActiveTab}
-                setSelectedCourse={setSelectedCourse}
-                setFilterDays={setFilterDays}
-                isOpenExternal={isAICommandOpen}
-                setIsOpenExternal={setIsAICommandOpen}
-            />
-
             {activeTab === 'landing' ? (
                 <LandingPage
-                    onLaunchApp={() => setActiveTab('dashboard')}
+                    onLaunchApp={() => handleTabChange('dashboard')}
                     darkMode={darkMode}
                     setDarkMode={() => handleToggleTheme()}
                 />
             ) : (
                 <div
                     ref={appShellRef}
-                    className={`app-shell-container ${isBackgroundBlurred ? 'is-background-blurred' : ''}`}
-                    style={{ minHeight: '100vh', width: '100%', display: 'flex', alignItems: 'stretch' }}
+                    className={`app-shell-container ${isBackgroundBlurred ? 'is-background-blurred' : ''} ${isSidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}
+                    style={{ minHeight: '100vh', width: '100%', display: 'flex', flexDirection: 'column' }}
                 >
-                    <div className="sidebar-container">
-                        <Sidebar
-                            activeTab={activeTab}
-                            selectedCourse={selectedCourse}
-                            darkMode={darkMode}
-                            setDarkMode={() => handleToggleTheme()}
-                            onSelectCourse={handleSelectCourse}
-                            onOpenAbout={() => setActiveTab('landing')}
-                        />
-                    </div>
-
                     <div
                         className="app-workspace-shell"
-                        style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}
+                        style={{ flex: 1, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column' }}
                     >
                         <div className="navbar-container">
                             <Navbar
                                 activeTab={activeTab}
-                                setActiveTab={setActiveTab}
-                                onToggleDoneBasket={() => setIsDoneBasketOpen((prev) => !prev)}
+                                setActiveTab={handleTabChange}
+                                onToggleDoneBasket={() => {
+                                    setActiveTab('dashboard');
+                                    setIsDoneBasketOpen((prev) => !prev);
+                                }}
                                 completedCount={completedTasks.length}
                                 onOpenAICommand={() => setIsAICommandOpen(true)}
                                 isAICommandOpen={isAICommandOpen}
                             />
                         </div>
 
-                        <div ref={greetingBannerRef} className="greeting-banner">
-                            <GreetingBanner curtainLiftCount={curtainLiftCount} />
+                        <div className="app-body-layout">
+                            <Sidebar
+                                activeTab={activeTab}
+                                selectedCourse={selectedCourse}
+                                darkMode={darkMode}
+                                setDarkMode={() => handleToggleTheme()}
+                                onSelectCourse={handleSelectCourse}
+                                onOpenAbout={() => handleTabChange('landing')}
+                                isCollapsed={isSidebarCollapsed}
+                                setIsCollapsed={setIsSidebarCollapsed}
+                            />
+
+                            <main ref={mainContentRef} className="page-content-shell">
+                                {activeTab === 'dashboard' && (
+                                    <Dashboard
+                                        tasks={tasks}
+                                        setTasks={setTasks}
+                                        routineTasks={routineTasks}
+                                        setRoutineTasks={setRoutineTasks}
+                                        onMarkDone={handleMarkTaskDone}
+                                        onOpenUnifiedModal={handleFocusQuickAdd}
+                                        onEditTask={handleFocusQuickAdd}
+                                        routineFocusSignal={quickFocusTrigger}
+                                        triggerDeleteConfirmation={triggerDeleteConfirmation}
+                                        onDragStart={() => setIsDraggingTask(true)}
+                                        onDragEnd={() => setIsDraggingTask(false)}
+                                        filterDays={filterDays}
+                                        setFilterDays={setFilterDays}
+                                        isSidebarCollapsed={isSidebarCollapsed}
+                                    />
+                                )}
+                                {activeTab === 'timetable' && <Timetable />}
+                                {activeTab === 'courses' && <CourseOutlineView selectedCourseLabel={selectedCourse} />}
+                                {activeTab === 'calendar' && (
+                                    <CalendarView
+                                        tasks={tasks}
+                                        setTasks={setTasks}
+                                        onMarkDone={handleMarkTaskDone}
+                                        onDeleteTask={handleDeleteUniversityTask}
+                                    />
+                                )}
+                            </main>
                         </div>
-
-                        <main ref={mainContentRef} className="page-content-shell">
-                            {activeTab === 'dashboard' && (
-                                <Dashboard
-                                    tasks={tasks}
-                                    setTasks={setTasks}
-                                    routineTasks={routineTasks}
-                                    setRoutineTasks={setRoutineTasks}
-                                    onMarkDone={handleMarkTaskDone}
-                                    onOpenUnifiedModal={handleOpenUnifiedModal}
-                                    onEditTask={(task) => handleOpenUnifiedModal('university', '', task)}
-                                    triggerDeleteConfirmation={triggerDeleteConfirmation}
-                                    onDragStart={() => setIsDraggingTask(true)}
-                                    onDragEnd={() => setIsDraggingTask(false)}
-                                    filterDays={filterDays}
-                                    setFilterDays={setFilterDays}
-                                />
-                            )}
-                            {activeTab === 'timetable' && <Timetable />}
-                            {activeTab === 'courses' && <CourseOutlineView selectedCourseLabel={selectedCourse} />}
-                            {activeTab === 'calendar' && (
-                                <CalendarView tasks={tasks} onDayClick={handleOpenCalendarDayModal} />
-                            )}
-                        </main>
-
-                        <FloatingActionButton
-                            isModalOpen={unifiedModalState.isOpen}
-                            modalMode={unifiedModalState.mode}
-                            onOpenModal={handleOpenUnifiedModal}
-                        />
                     </div>
                 </div>
             )}
@@ -384,19 +349,19 @@ export default function App() {
                 />
             )}
 
-            <UnifiedTaskModal
-                isOpen={Boolean(calendarModalDate) || unifiedModalState.isOpen}
-                onClose={calendarModalDate ? handleCloseCalendarDayModal : handleCloseUnifiedModal}
-                initialMode={unifiedModalState.mode}
-                initialDate={unifiedModalState.initialDate}
-                calendarDate={calendarModalDate}
-                editingTask={unifiedModalState.editingTask}
-                tasks={tasks}
-                onSaveUniversityTask={handleSaveUniversityTask}
-                onSaveRoutineTask={handleSaveRoutineTask}
-                onMarkDone={handleMarkTaskDone}
-                onDeleteTask={handleDeleteUniversityTask}
-            />
+            {isAICommandOpen && (
+                <AICommandTerminal
+                    isOpen={isAICommandOpen}
+                    onClose={() => setIsAICommandOpen(false)}
+                    tasks={tasks}
+                    setTasks={setTasks}
+                    routineTasks={routineTasks}
+                    setRoutineTasks={setRoutineTasks}
+                    onMarkTaskDone={handleMarkTaskDone}
+                    onNavigateTab={handleTabChange}
+                    onSelectCourse={handleSelectCourse}
+                />
+            )}
 
             <DeleteConfirmModal
                 isOpen={deleteModal.isOpen}

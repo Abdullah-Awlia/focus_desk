@@ -4,11 +4,11 @@ import './Navbar.css';
 import NamazIndicator from './NamazIndicator';
 
 const namazTimings = [
-    { name: 'Fajr', time: '05:12' },
-    { name: 'Dhuhr', time: '12:08' },
-    { name: 'Asr', time: '15:20' },
-    { name: 'Maghrib', time: '17:32' },
-    { name: 'Isha', time: '18:52' }
+    { name: 'Fajr', hours24: 5, minutes: 12, display12: '5:12 AM' },
+    { name: 'Dhuhr', hours24: 12, minutes: 8, display12: '12:08 PM' },
+    { name: 'Asr', hours24: 15, minutes: 20, display12: '3:20 PM' },
+    { name: 'Maghrib', hours24: 17, minutes: 32, display12: '5:32 PM' },
+    { name: 'Isha', hours24: 18, minutes: 52, display12: '6:52 PM' }
 ];
 
 export default function Navbar({
@@ -28,32 +28,32 @@ export default function Navbar({
             const now = new Date();
             const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-            let nextIndex = namazTimings.findIndex(n => {
-                const [h, m] = n.time.split(':').map(Number);
-                return h * 60 + m > currentMinutes;
-            });
+            let nextIndex = namazTimings.findIndex((n) => n.hours24 * 60 + n.minutes > currentMinutes);
+            let rolledOver = false;
 
-            if (nextIndex === -1) nextIndex = 0;
-            const currentIndex = (nextIndex - 1 + namazTimings.length) % namazTimings.length;
-
-            const current = namazTimings[currentIndex];
-            const upcoming = namazTimings[nextIndex];
-
-            setCurrentNamaz(current);
-            setNextNamaz(upcoming);
-
-            const [targetH, targetM] = upcoming.time.split(':').map(Number);
-            const targetDate = new Date();
-            targetDate.setHours(targetH, targetM, 0, 0);
-
-            if (targetDate <= now) {
-                targetDate.setDate(targetDate.getDate() + 1);
+            if (nextIndex === -1) {
+                nextIndex = 0;
+                rolledOver = true;
             }
 
-            const diffMs = targetDate - now;
-            const hours = Math.floor(diffMs / (1000 * 60 * 60)).toString().padStart(2, '0');
-            const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
-            const secs = Math.floor((diffMs % (1000 * 60)) / 1000).toString().padStart(2, '0');
+            const currentIndex = (nextIndex - 1 + namazTimings.length) % namazTimings.length;
+            setCurrentNamaz(namazTimings[currentIndex]);
+            setNextNamaz(namazTimings[nextIndex]);
+
+            const target = new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate() + (rolledOver ? 1 : 0),
+                namazTimings[nextIndex].hours24,
+                namazTimings[nextIndex].minutes,
+                0,
+                0
+            );
+
+            const diffMs = Math.max(0, target.getTime() - now.getTime());
+            const hours = Math.floor(diffMs / 3600000).toString().padStart(2, '0');
+            const mins = Math.floor((diffMs % 3600000) / 60000).toString().padStart(2, '0');
+            const secs = Math.floor((diffMs % 60000) / 1000).toString().padStart(2, '0');
 
             setCountdown(`${hours}:${mins}:${secs}`);
         };
@@ -66,80 +66,78 @@ export default function Navbar({
     return (
         <header className="navbar-container">
             <div className="navbar-inner">
-                {/* Center Tabs */}
-                <nav className="navbar-tabs">
+                <nav className="navbar-tabs" aria-label="Primary Navigation">
                     <button
+                        type="button"
                         className={`nav-tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
                         onClick={() => setActiveTab('dashboard')}
                     >
-                        <LayoutDashboard size={15} />
-                        Dashboard
+                        <LayoutDashboard size={14} />
+                        <span>Dashboard</span>
                     </button>
 
                     <button
+                        type="button"
                         className={`nav-tab-btn ${activeTab === 'timetable' ? 'active' : ''}`}
                         onClick={() => setActiveTab('timetable')}
                     >
-                        <Clock size={15} />
-                        Timetable
+                        <Clock size={14} />
+                        <span>Timetable</span>
                     </button>
 
                     <button
+                        type="button"
                         className={`nav-tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
                         onClick={() => setActiveTab('calendar')}
                     >
-                        <Calendar size={15} />
-                        University Tasks Calendar
+                        <Calendar size={14} />
+                        <span>Calendar</span>
                     </button>
 
+
                     <button
+                        type="button"
                         className="nav-tab-btn basket-tab-btn"
                         onClick={onToggleDoneBasket}
                     >
-                        <Archive size={15} />
-                        Done Basket
-                        <span className="basket-badge-count">
-                            {completedCount}
-                        </span>
+                        <Archive size={14} />
+                        <span>Done</span>
+                        <span className="basket-badge-count">{completedCount}</span>
                     </button>
 
-                    {/* AI Command Center Trigger Button */}
+
                     <button
                         type="button"
-                        className={`nav-tab-btn ai-navbar-trigger ${isAICommandOpen ? 'active' : ''}`}
+                        className={`nav-tab-btn ai-navbar-trigger`}
                         onClick={onOpenAICommand}
-                        data-tooltip="Updates are comming soon!"
-                        data-tooltip-pos="bottom"
                     >
                         <Sparkles size={14} />
-                        <span>AI Command</span>
+                        <span>Command (Coming Soon!)</span>
                     </button>
                 </nav>
 
-                {/* Right Section: Namaz Widget */}
                 <div className="navbar-right">
-                    <div className="namaz-live-widget" data-tooltip="Namaz Time"
-                        data-tooltip-pos="bottom">
+                    <div className="namaz-live-widget" aria-label="12-hour Namaz schedule">
                         <NamazIndicator />
 
                         <span className="namaz-inline-item">
                             <span className="namaz-label">Now</span>
                             <span className="namaz-name">{currentNamaz.name}</span>
-                            <span className="namaz-time">{currentNamaz.time}</span>
+                            <span className="namaz-time">{currentNamaz.display12}</span>
                         </span>
 
-                        <span className="namaz-divider"></span>
+                        <span className="namaz-divider" />
 
                         <span className="namaz-inline-item">
                             <span className="namaz-label">Next</span>
                             <span className="namaz-name">{nextNamaz.name}</span>
-                            <span className="namaz-time">{nextNamaz.time}</span>
+                            <span className="namaz-time">{nextNamaz.display12}</span>
                         </span>
 
-                        <span className="namaz-divider"></span>
+                        <span className="namaz-divider" />
 
                         <span className="namaz-inline-item namaz-countdown">
-                            <span className="namaz-label">Remaining</span>
+                            <span className="namaz-label">Left</span>
                             <span className="namaz-timer">{countdown}</span>
                         </span>
                     </div>

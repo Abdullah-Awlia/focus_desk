@@ -1,25 +1,51 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import './DeleteConfirmModal.css';
 
 export default function DeleteConfirmModal({
     isOpen,
     title = 'Delete Task',
-    message = 'Are you sure you want to delete this item? This action cannot be undone.',
+    message = 'Delete this item?',
     onConfirm,
     onClose
 }) {
+    useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                onClose();
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     return (
-        <div className="fullscreen-blur-overlay animate-fade" onClick={onClose}>
-            <div className="delete-modal-card animate-modal" onClick={(e) => e.stopPropagation()}>
+        <div
+            className="delete-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            onClick={onClose}
+        >
+            <div className="delete-modal-card" onClick={(e) => e.stopPropagation()}>
                 <div className="delete-modal-header">
-                    <div className="delete-modal-icon-wrap">
-                        <AlertTriangle size={20} />
+                    <div className="delete-modal-icon-wrap" aria-hidden="true">
+                        <AlertTriangle size={18} strokeWidth={2.2} />
                     </div>
-                    <h3>{title}</h3>
-                    <button type="button" className="fab-close-btn" onClick={onClose}>
+                    <div className="delete-modal-title-group">
+                        <h3 id="delete-modal-title">{title}</h3>
+                        <span className="delete-modal-subtitle">This action cannot be undone</span>
+                    </div>
+                    <button
+                        type="button"
+                        className="delete-modal-close-btn"
+                        onClick={onClose}
+                        aria-label="Close modal"
+                    >
                         <X size={15} />
                     </button>
                 </div>
@@ -42,7 +68,7 @@ export default function DeleteConfirmModal({
                             onClose();
                         }}
                     >
-                        Yes, Delete
+                        Delete
                     </button>
                 </div>
             </div>

@@ -4,17 +4,18 @@
 ========================================================= */
 
 .unified-modal-card {
-    width: min(460px, 92vw);
-    max-height: min(86vh, 740px);
+    width: 35vw;
+    max-width: 40vw;
+    max-height: none;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-xl);
-    padding: 24px;
+    padding: 20px 24px;
     box-shadow: var(--shadow-lg);
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    overflow-y: auto;
+    gap: 12px;
+    overflow: visible;
     pointer-events: auto;
     animation: modalPop 200ms var(--ease-out) both;
 }
@@ -36,7 +37,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 12px;
+    padding-bottom: 10px;
     border-bottom: 1px solid var(--border-light);
 }
 
@@ -87,19 +88,21 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    overflow: visible;
 }
 
 .unified-modal-form {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
+    overflow: visible;
 }
 
 .unified-field-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
 }
 
@@ -118,7 +121,7 @@
 
 .unified-text-input {
     width: 100%;
-    padding: 9px 12px;
+    padding: 8px 12px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
@@ -142,7 +145,7 @@
 .unified-pill-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
 }
 
 .unified-modal-card.with-calendar-split .unified-pill-grid {
@@ -153,9 +156,9 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 6px 10px;
+    padding: 5px 10px;
     border-radius: var(--radius-sm);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     background: var(--bg-card);
     color: var(--text-muted);
@@ -203,7 +206,7 @@
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 7px 11px;
+    padding: 6px 11px;
 }
 
 .unified-date-input-wrap:focus-within {
@@ -234,7 +237,7 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 10px 14px;
+    padding: 9px 14px;
     background: var(--text-heading);
     color: var(--text-inverse);
     border: 1px solid var(--text-heading);
@@ -242,7 +245,6 @@
     font-size: 12.5px;
     font-weight: 750;
     cursor: pointer;
-    margin-top: 4px;
 }
 
 .unified-submit-btn:hover {
@@ -250,7 +252,7 @@
 }
 
 .unified-cancel-btn {
-    padding: 9px 14px;
+    padding: 8px 14px;
     background: var(--bg-subtle);
     color: var(--text-body);
     border: 1px solid var(--border-color);
@@ -270,14 +272,14 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .unified-mode-switch {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
-    padding: 4px;
+    padding: 3px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-light);
     border-radius: var(--radius-md);
@@ -288,7 +290,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
@@ -326,12 +328,14 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     gap: 24px;
-    align-items: start;
+    align-items: stretch;
+    max-height: 80vh;
 }
 
 @media (max-width: 768px) {
     .unified-modal-split-body {
         grid-template-columns: minmax(0, 1fr);
+        max-height: none;
     }
 
     .unified-modal-card.with-calendar-split {
@@ -608,9 +612,9 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 6px 10px;
+    padding: 5px 10px;
     border-radius: var(--radius-sm);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     background: var(--bg-card);
     color: var(--text-muted);
@@ -629,14 +633,4 @@
     background-color: var(--text-heading);
     color: var(--text-inverse);
     border-color: var(--text-heading);
-}
-
-/* =========================================================
-   EQUAL SPLIT HEIGHT & UNIFIED PRIORITY TAGS IN MODAL (APPEND)
-========================================================= */
-
-.unified-modal-split-body {
-    align-items: stretch;
-    max-height: 80vh;
-
 }
