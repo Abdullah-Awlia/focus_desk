@@ -31,12 +31,9 @@ import {
     RotateCcw,
     Lock,
     PanelRightClose,
-    PanelRightOpen,
-    Layers,
-    LayoutGrid
+    PanelRightOpen
 } from 'lucide-react';
 import GoogleTasksManager from './GoogleTasksManager';
-import DoneBasketDrawer from './DoneBasketDrawer';
 import './Dashboard.css';
 
 const DEFAULT_NATURE_OPTIONS = [
@@ -129,9 +126,10 @@ const getSubjectColor = (subject, subjectsList = DEFAULT_SUBJECTS) => {
 const readInitialDashView = () => {
     try {
         const saved = localStorage.getItem(DASH_VIEW_STORAGE_KEY);
-        return saved === 'subject_grouped' ? 'subject_grouped' : 'cards';
+        if (saved === 'subject_grouped' || saved === 'cards') return saved;
+        return 'subject_grouped';
     } catch {
-        return 'cards';
+        return 'subject_grouped';
     }
 };
 
@@ -173,6 +171,33 @@ const toStartOfDay = (input) => {
     const parsed = new Date(input);
     if (isNaN(parsed.getTime())) return null;
     return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+};
+
+const toIsoDayKey = (dayObj) => {
+    if (!dayObj) return '';
+    const y = dayObj.getFullYear();
+    const m = String(dayObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dayObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
+const getWeekDaysList = (weekOffset = 0, todayDay = toStartOfDay(new Date())) => {
+    const dayIdx = todayDay.getDay(); // 0 = Sun
+    const mondayOffset = (dayIdx === 0 ? -6 : 1 - dayIdx) + weekOffset * 7;
+    const monday = new Date(todayDay.getFullYear(), todayDay.getMonth(), todayDay.getDate() + mondayOffset);
+
+    return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        return {
+            isoKey: toIsoDayKey(d),
+            dayNum: d.getDate(),
+            weekdayShort: d.toLocaleDateString('en-US', { weekday: 'short' }),
+            monthShort: d.toLocaleDateString('en-US', { month: 'short' }),
+            formattedDate: formatDisplayDate(d),
+            isToday: toIsoDayKey(d) === toIsoDayKey(todayDay),
+            dateObj: d
+        };
+    });
 };
 
 const autoResizeTextarea = (el) => {
@@ -426,13 +451,10 @@ export default function Dashboard({
     triggerDeleteConfirmation,
     onDragStart,
     onDragEnd,
-    completedTasks = [],
-    setCompletedTasks,
-    onDropTask,
-    isDraggingTask = false,
     isDoneBasketOpen = false,
-    setIsDoneBasketOpen,
-    isSidebarCollapsed: controlledSidebarCollapsed
+    isSidebarCollapsed: controlledSidebarCollapsed,
+    dashViewMode: controlledDashViewMode,
+    setDashViewMode: controlledSetDashViewMode
 }) {
     const [uniSubjects, setUniSubjects] = useState(() => readStorageJson('focusdesk_uni_subjects', DEFAULT_SUBJECTS));
     const [uniNatures, setUniNatures] = useState(() => readStorageJson('focusdesk_uni_natures', DEFAULT_NATURE_OPTIONS));
@@ -452,7 +474,15 @@ export default function Dashboard({
         }
     });
 
-    const [dashViewMode, setDashViewMode] = useState(readInitialDashView);
+    const [localDashViewMode, setLocalDashViewMode] = useState(readInitialDashView);
+    const dashViewMode = controlledDashViewMode || localDashViewMode;
+    const setDashViewMode = controlledSetDashViewMode || setLocalDashViewMode;
+
+    // Dock week & day state
+    const [dockWeekOffset, setDockWeekOffset] = useState(0); // 0 = current week, 1 = next week
+    const [dockDrawerDayIso, setDockDrawerDayIso] = useState(null); // day isoKey when drawer is open
+    const [dockAppliedFilter, setDockAppliedFilter] = useState(null); // null | { weekOffset: number, dayIso: string | null }
+
     const [revealedTaskIds, setRevealedTaskIds] = useState([]);
 
     const [fallbackSidebarCollapsed, setFallbackSidebarCollapsed] = useState(readSidebarCollapsedState);
@@ -544,10 +574,11 @@ export default function Dashboard({
                 setOpenEditPicker(null);
                 setOpenCardMenuId(null);
                 setEditCalendarPos({ dropUp: false, leftOffset: null });
+                setDockDrawerDayIso(null);
                 return;
             }
             if (e.type === 'mousedown') {
-                if (!e.target.closest('.click-menu-anchor')) {
+                if (!e.target.closest('.collapsible-filter-wrapper') && !e.target.closest('.uni-quick-chip-wrap')) {
                     setOpenFilterMenu(null);
                     setOpenQuickMenu(null);
                 }
@@ -557,6 +588,9 @@ export default function Dashboard({
                 }
                 if (!e.target.closest('.task-card-menu-wrap')) {
                     setOpenCardMenuId(null);
+                }
+                if (!e.target.closest('.week-dock-shell')) {
+                    setDockDrawerDayIso(null);
                 }
             }
         };
@@ -708,11 +742,14 @@ export default function Dashboard({
     const enrichedTasks = useMemo(() => {
         const todayDay = toStartOfDay(new Date());
         return tasks.map((task) => {
+            const dueDay = toStartOfDay(task.date);
+            const dueIsoKey = toIsoDayKey(dueDay);
             const daysLeft = getDaysLeftFromDeadline(task.date, todayDay);
             const effectivePriority = computeDynamicPriority(task, uniPriorities, todayDay);
             const priorityRank = getPriorityRank(effectivePriority, uniPriorities);
             return {
                 ...task,
+                dueIsoKey,
                 daysLeft,
                 reminderText: formatDaysLeftReminder(daysLeft),
                 effectivePriority,
@@ -720,6 +757,38 @@ export default function Dashboard({
             };
         });
     }, [tasks, uniPriorities, todayStr]);
+
+    const dockWeekDays = useMemo(() => {
+        const todayDay = toStartOfDay(new Date());
+        const days = getWeekDaysList(dockWeekOffset, todayDay);
+        const countByIso = new Map();
+        enrichedTasks.forEach((t) => {
+            if (!t.dueIsoKey) return;
+            countByIso.set(t.dueIsoKey, (countByIso.get(t.dueIsoKey) || 0) + 1);
+        });
+        return days.map((d) => ({
+            ...d,
+            taskCount: countByIso.get(d.isoKey) || 0
+        }));
+    }, [dockWeekOffset, enrichedTasks, todayStr]);
+
+    const activeDrawerDay = useMemo(() => {
+        if (!dockDrawerDayIso) return null;
+        const found = dockWeekDays.find((d) => d.isoKey === dockDrawerDayIso);
+        if (!found) return null;
+        const dayTasks = enrichedTasks.filter((t) => t.dueIsoKey === dockDrawerDayIso);
+        return { ...found, dayTasks };
+    }, [dockDrawerDayIso, dockWeekDays, enrichedTasks]);
+
+    const appliedWeekIsoSet = useMemo(() => {
+        if (!dockAppliedFilter) return null;
+        const todayDay = toStartOfDay(new Date());
+        const weekDays = getWeekDaysList(dockAppliedFilter.weekOffset, todayDay);
+        if (dockAppliedFilter.dayIso) {
+            return new Set([dockAppliedFilter.dayIso]);
+        }
+        return new Set(weekDays.map((d) => d.isoKey));
+    }, [dockAppliedFilter, todayStr]);
 
     const { urgentReminderCount, overdueCount } = useMemo(() => {
         let soon = 0;
@@ -739,12 +808,14 @@ export default function Dashboard({
         filterSubject !== 'All Subjects' ||
         filterNature !== 'All' ||
         filterPriority !== 'All Priorities' ||
-        filterDate !== 'all_dates';
+        filterDate !== 'all_dates' ||
+        Boolean(dockAppliedFilter);
 
     const filteredAndSortedTasks = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
 
         const filtered = enrichedTasks.filter((task) => {
+            if (appliedWeekIsoSet && !appliedWeekIsoSet.has(task.dueIsoKey)) return false;
             if (filterNature !== 'All' && task.badge !== filterNature) return false;
             if (filterSubject !== 'All Subjects' && task.subject !== filterSubject) return false;
             if (filterPriority !== 'All Priorities' && task.effectivePriority !== filterPriority) return false;
@@ -784,7 +855,7 @@ export default function Dashboard({
         });
 
         return filtered;
-    }, [enrichedTasks, searchQuery, filterNature, filterSubject, filterPriority, filterDate, sortBy]);
+    }, [enrichedTasks, appliedWeekIsoSet, searchQuery, filterNature, filterSubject, filterPriority, filterDate, sortBy]);
 
     const subjectGroups = useMemo(() => {
         const subjectsToRender =
@@ -800,47 +871,49 @@ export default function Dashboard({
             }
         });
 
-        const groups = subjectsToRender.map((subjectName, originalIndex) => {
-            const subjectTasks = tasksBySubject.get(subjectName) || [];
+        const groups = subjectsToRender
+            .map((subjectName, originalIndex) => {
+                const subjectTasks = tasksBySubject.get(subjectName) || [];
 
-            let nearestTask = null;
-            let minDays = Number.POSITIVE_INFINITY;
-            let maxDays = Number.NEGATIVE_INFINITY;
-            let maxPrio = Number.NEGATIVE_INFINITY;
-            let minPrio = Number.POSITIVE_INFINITY;
+                let nearestTask = null;
+                let minDays = Number.POSITIVE_INFINITY;
+                let maxDays = Number.NEGATIVE_INFINITY;
+                let maxPrio = Number.NEGATIVE_INFINITY;
+                let minPrio = Number.POSITIVE_INFINITY;
 
-            for (let i = 0; i < subjectTasks.length; i++) {
-                const t = subjectTasks[i];
-                const d = t.daysLeft ?? Number.POSITIVE_INFINITY;
-                const p = t.priorityRank;
+                for (let i = 0; i < subjectTasks.length; i++) {
+                    const t = subjectTasks[i];
+                    const d = t.daysLeft ?? Number.POSITIVE_INFINITY;
+                    const p = t.priorityRank;
 
-                if (d < minDays) minDays = d;
-                if (d !== Number.POSITIVE_INFINITY && d > maxDays) maxDays = d;
-                if (p > maxPrio) maxPrio = p;
-                if (p < minPrio) minPrio = p;
+                    if (d < minDays) minDays = d;
+                    if (d !== Number.POSITIVE_INFINITY && d > maxDays) maxDays = d;
+                    if (p > maxPrio) maxPrio = p;
+                    if (p < minPrio) minPrio = p;
 
-                if (!nearestTask) {
-                    nearestTask = t;
-                } else {
-                    const nDays = nearestTask.daysLeft ?? Number.POSITIVE_INFINITY;
-                    if (d < nDays || (d === nDays && p > nearestTask.priorityRank)) {
+                    if (!nearestTask) {
                         nearestTask = t;
+                    } else {
+                        const nDays = nearestTask.daysLeft ?? Number.POSITIVE_INFINITY;
+                        if (d < nDays || (d === nDays && p > nearestTask.priorityRank)) {
+                            nearestTask = t;
+                        }
                     }
                 }
-            }
 
-            return {
-                subject: subjectName,
-                color: subjectColorMap.get(subjectName) || getSubjectColor(subjectName, uniSubjects),
-                tasks: subjectTasks,
-                nearestTask,
-                minDays,
-                maxDays,
-                maxPrio,
-                minPrio,
-                originalIndex
-            };
-        });
+                return {
+                    subject: subjectName,
+                    color: subjectColorMap.get(subjectName) || getSubjectColor(subjectName, uniSubjects),
+                    tasks: subjectTasks,
+                    nearestTask,
+                    minDays,
+                    maxDays,
+                    maxPrio,
+                    minPrio,
+                    originalIndex
+                };
+            })
+            .filter((g) => !appliedWeekIsoSet || g.tasks.length > 0);
 
         groups.sort((a, b) => {
             const aEmpty = a.tasks.length === 0;
@@ -866,7 +939,7 @@ export default function Dashboard({
         });
 
         return groups;
-    }, [uniSubjects, subjectColorMap, filterSubject, filteredAndSortedTasks, sortBy]);
+    }, [uniSubjects, subjectColorMap, filterSubject, filteredAndSortedTasks, sortBy, appliedWeekIsoSet]);
 
     const toggleRevealTaskTitle = useCallback((taskId) => {
         setRevealedTaskIds((prev) =>
@@ -942,7 +1015,14 @@ export default function Dashboard({
         setFilterPriority('All Priorities');
         setFilterDate('all_dates');
         setSortBy('deadline_asc');
+        setDockAppliedFilter(null);
+        setDockDrawerDayIso(null);
         setOpenFilterMenu(null);
+    }, []);
+
+    const handleApplyDockFilter = useCallback((weekOffset, dayIso = null) => {
+        setDockAppliedFilter({ weekOffset, dayIso });
+        setDockDrawerDayIso(null);
     }, []);
 
     const handleQuickCreateUniTask = (e) => {
@@ -1118,20 +1198,6 @@ export default function Dashboard({
         );
     }, [tasks, triggerDeleteConfirmation, persistTasks]);
 
-    const handleRemoveAllTasks = useCallback(() => {
-        if (tasks.length === 0) return;
-
-        triggerDeleteConfirmation(
-            'Delete All Tasks',
-            `Delete all ${tasks.length} tasks?`,
-            () => {
-                persistTasks([]);
-                setEditingUniTaskId(null);
-                setOpenCardMenuId(null);
-            }
-        );
-    }, [tasks.length, triggerDeleteConfirmation, persistTasks]);
-
     const computePopoverPlacement = (triggerEl, { width = 232, height = 265 } = {}) => {
         if (!triggerEl) return { dropUp: false, leftOffset: null };
 
@@ -1143,7 +1209,7 @@ export default function Dashboard({
             ? sectionEl.getBoundingClientRect()
             : { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
 
-        const leftPad = 28; // extra space from the left edge of the card
+        const leftPad = 28;
         const rightPad = 14;
         const clampedWidth = Math.min(width, Math.max(180, bounds.right - bounds.left - leftPad - rightPad));
 
@@ -1187,21 +1253,23 @@ export default function Dashboard({
         });
     };
 
-    const activeNatureLabel =
-        filterNature === 'All'
-            ? 'Type'
-            : (natureMap.get(filterNature)?.label || capitalize(filterNature));
+    const activeNatureFilterObj = useMemo(() => {
+        if (filterNature === 'All') return { label: 'All Types', iconName: null };
+        return natureMap.get(filterNature) || { label: capitalize(filterNature), iconName: null };
+    }, [filterNature, natureMap]);
 
-    const activePriorityFilterLabel =
-        filterPriority === 'All Priorities'
-            ? 'Priority'
-            : (priorityMap.get(filterPriority)?.label || capitalize(filterPriority));
+    const activePriorityFilterObj = useMemo(() => {
+        if (filterPriority === 'All Priorities') return { label: 'All Priorities', value: 'all' };
+        return priorityMap.get(filterPriority) || { label: capitalize(filterPriority), value: filterPriority };
+    }, [filterPriority, priorityMap]);
 
-    const activeDateFilterLabel =
-        DEADLINE_FILTER_OPTIONS.find((d) => d.value === filterDate)?.label || 'Due';
+    const activeDateFilterObj = useMemo(() => {
+        return DEADLINE_FILTER_OPTIONS.find((o) => o.value === filterDate) || DEADLINE_FILTER_OPTIONS[0];
+    }, [filterDate]);
 
-    const activeSortLabel =
-        SORT_OPTIONS.find((s) => s.value === sortBy)?.label || 'Soonest Due';
+    const activeSortObj = useMemo(() => {
+        return SORT_OPTIONS.find((o) => o.value === sortBy) || SORT_OPTIONS[0];
+    }, [sortBy]);
 
     const activeQuickNatureLabel =
         natureMap.get(quickBadge)?.label || capitalize(quickBadge);
@@ -1212,18 +1280,28 @@ export default function Dashboard({
             value: quickPriority || 'medium'
         };
 
-    const toggleQuickMenu = (menuName) => {
-        setOpenQuickMenu((prev) => (prev === menuName ? null : menuName));
-    };
-
-    const toggleFilterMenu = (menuName) => {
-        setOpenFilterMenu((prev) => (prev === menuName ? null : menuName));
-    };
-
     const isGroupedView = dashViewMode === 'subject_grouped';
 
+    const dockRangeLabel = useMemo(() => {
+        if (dockWeekDays.length === 0) return '';
+        const first = dockWeekDays[0];
+        const last = dockWeekDays[dockWeekDays.length - 1];
+        return `${first.monthShort} ${first.dayNum} – ${last.monthShort} ${last.dayNum}`;
+    }, [dockWeekDays]);
+
+    const appliedFilterLabel = useMemo(() => {
+        if (!dockAppliedFilter) return null;
+        const weekTag = dockAppliedFilter.weekOffset === 1 ? 'Next Week' : 'This Week';
+        if (dockAppliedFilter.dayIso) {
+            const d = toStartOfDay(dockAppliedFilter.dayIso);
+            const dayStr = d ? formatDisplayDate(d) : dockAppliedFilter.dayIso;
+            return `${weekTag} · ${dayStr}`;
+        }
+        return `${weekTag} (7 Days)`;
+    }, [dockAppliedFilter]);
+
     return (
-        <div className={`dashboard-container animate-fade ${isDoneBasketOpen ? 'is-basket-dimmed' : ''}`}>
+        <div className={`dashboard-container animate-fade has-bottom-dock ${isDoneBasketOpen ? 'is-basket-dimmed' : ''}`}>
             <div
                 className={`dashboard-split-30-right ${isRoutineCollapsed ? 'is-routine-collapsed' : ''}`}
             >
@@ -1235,13 +1313,16 @@ export default function Dashboard({
                         </h2>
 
                         <div className="card-header-right-group">
-                            <div className="dash-focus-segmented" role="group" aria-label="Task views">
+                            <div className="dash-focus-segmented" role="group" aria-label="Task time filter">
                                 <button
                                     type="button"
-                                    className={`dash-focus-seg-btn ${filterDate === 'all_dates' ? 'active' : ''}`}
-                                    onClick={() => setFilterDate('all_dates')}
+                                    className={`dash-focus-seg-btn ${filterDate === 'all_dates' && !dockAppliedFilter ? 'active' : ''}`}
+                                    onClick={() => {
+                                        setFilterDate('all_dates');
+                                        setDockAppliedFilter(null);
+                                    }}
                                 >
-                                    <span>All ({tasks.length})</span>
+                                    <span>All Tasks ({tasks.length})</span>
                                 </button>
                                 <button
                                     type="button"
@@ -1250,7 +1331,7 @@ export default function Dashboard({
                                         setFilterDate((prev) => (prev === 'due_soon_48h' ? 'all_dates' : 'due_soon_48h'))
                                     }
                                 >
-                                    <span>Soon ({urgentReminderCount})</span>
+                                    <span>Due Soon ({urgentReminderCount})</span>
                                 </button>
                                 <button
                                     type="button"
@@ -1265,37 +1346,12 @@ export default function Dashboard({
 
                             <button
                                 type="button"
-                                className={`taxonomy-tab-btn ${isGroupedView ? 'active' : ''}`}
-                                onClick={() =>
-                                    setDashViewMode((prev) =>
-                                        prev === 'subject_grouped' ? 'cards' : 'subject_grouped'
-                                    )
-                                }
-                                title={isGroupedView ? 'Switch to flat card view' : 'Group tasks by subject'}
-                            >
-                                {isGroupedView ? <LayoutGrid size={12} /> : <Layers size={12} />}
-                                <span>{isGroupedView ? 'Flat View' : 'By Subject'}</span>
-                            </button>
-
-                            <button
-                                type="button"
                                 className={`taxonomy-tab-btn ${isTaxonomyDrawerOpen ? 'active' : ''}`}
                                 onClick={() => setIsTaxonomyDrawerOpen((prev) => !prev)}
                             >
                                 <SlidersHorizontal size={12} />
-                                <span>{isTaxonomyDrawerOpen ? 'Close' : 'Settings'}</span>
+                                <span>{isTaxonomyDrawerOpen ? 'Close Subjects & Tags' : 'Subjects & Tags'}</span>
                             </button>
-
-                            {tasks.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="stoic-action-btn delete-btn"
-                                    onClick={handleRemoveAllTasks}
-                                >
-                                    <Trash2 size={12} />
-                                    <span>Delete All</span>
-                                </button>
-                            )}
 
                             <button
                                 type="button"
@@ -1304,10 +1360,26 @@ export default function Dashboard({
                                 aria-expanded={!isRoutineCollapsed}
                             >
                                 {isRoutineCollapsed ? <PanelRightOpen size={13} /> : <PanelRightClose size={13} />}
-                                <span>{isRoutineCollapsed ? 'Show Routine' : 'Hide Routine'}</span>
+                                <span>{isRoutineCollapsed ? 'Show Daily Routine' : 'Hide Daily Routine'}</span>
                             </button>
                         </div>
                     </div>
+
+                    {appliedFilterLabel && (
+                        <div className="dock-active-filter-banner">
+                            <span>
+                                Showing tasks for <strong>{appliedFilterLabel}</strong> ({filteredAndSortedTasks.length} {filteredAndSortedTasks.length === 1 ? 'task' : 'tasks'})
+                            </span>
+                            <button
+                                type="button"
+                                className="dock-clear-filter-link"
+                                onClick={() => setDockAppliedFilter(null)}
+                            >
+                                <X size={12} />
+                                <span>Clear Dock Filter</span>
+                            </button>
+                        </div>
+                    )}
 
                     {isTaxonomyDrawerOpen && (
                         <div className="taxonomy-manager-drawer">
@@ -1332,7 +1404,7 @@ export default function Dashboard({
                                     type="button"
                                     className="taxonomy-close-btn"
                                     onClick={() => setIsTaxonomyDrawerOpen(false)}
-                                    aria-label="Close settings"
+                                    aria-label="Close subjects and tags editor"
                                 >
                                     <X size={13} />
                                 </button>
@@ -1345,13 +1417,13 @@ export default function Dashboard({
                                         <form onSubmit={handleAddSubject} className="taxonomy-add-form">
                                             <input
                                                 type="text"
-                                                placeholder="Subject name..."
+                                                placeholder="New subject name..."
                                                 value={newSubjectInput}
                                                 onChange={(e) => setNewSubjectInput(e.target.value)}
                                                 className="taxonomy-input"
                                             />
                                             <button type="submit" className="taxonomy-add-btn">
-                                                <Plus size={12} /> Add
+                                                <Plus size={12} /> Add Subject
                                             </button>
                                         </form>
                                         <div className="taxonomy-chip-list">
@@ -1378,13 +1450,13 @@ export default function Dashboard({
                                         <form onSubmit={handleAddNature} className="taxonomy-add-form">
                                             <input
                                                 type="text"
-                                                placeholder="Type name..."
+                                                placeholder="New task type..."
                                                 value={newNatureLabel}
                                                 onChange={(e) => setNewNatureLabel(e.target.value)}
                                                 className="taxonomy-input"
                                             />
                                             <button type="submit" className="taxonomy-add-btn">
-                                                <Plus size={12} /> Add
+                                                <Plus size={12} /> Add Type
                                             </button>
                                         </form>
                                         <div className="taxonomy-chip-list">
@@ -1411,13 +1483,13 @@ export default function Dashboard({
                                         <form onSubmit={handleAddPriority} className="taxonomy-add-form">
                                             <input
                                                 type="text"
-                                                placeholder="Priority name..."
+                                                placeholder="New priority level..."
                                                 value={newPriorityLabel}
                                                 onChange={(e) => setNewPriorityLabel(e.target.value)}
                                                 className="taxonomy-input"
                                             />
                                             <button type="submit" className="taxonomy-add-btn">
-                                                <Plus size={12} /> Add
+                                                <Plus size={12} /> Add Priority
                                             </button>
                                         </form>
                                         <div className="taxonomy-chip-list">
@@ -1445,13 +1517,13 @@ export default function Dashboard({
                                     <form onSubmit={handleAddRoutineCategory} className="taxonomy-add-form">
                                         <input
                                             type="text"
-                                            placeholder="Category name..."
+                                            placeholder="New routine category..."
                                             value={newRoutineCatInput}
                                             onChange={(e) => setNewRoutineCatInput(e.target.value)}
                                             className="taxonomy-input"
                                         />
                                         <button type="submit" className="taxonomy-add-btn">
-                                            <Plus size={12} /> Add
+                                            <Plus size={12} /> Add Category
                                         </button>
                                     </form>
                                     <div className="taxonomy-chip-list">
@@ -1478,25 +1550,24 @@ export default function Dashboard({
 
                     <form onSubmit={handleQuickCreateUniTask} className="uni-quick-create-form">
                         <div className="uni-quick-input-shell">
-                            <div className="uni-quick-chip-wrap click-menu-anchor">
+                            <div className="uni-quick-chip-wrap">
                                 <button
                                     type="button"
                                     className={`uni-quick-chip subject-chip ${openQuickMenu === 'subject' ? 'is-open' : ''}`}
-                                    onClick={() => toggleQuickMenu('subject')}
-                                    aria-expanded={openQuickMenu === 'subject'}
+                                    onClick={() => setOpenQuickMenu((p) => (p === 'subject' ? null : 'subject'))}
                                 >
                                     <span
                                         className="cal-task-dot"
                                         style={{ backgroundColor: subjectColorMap.get(quickSubject) || getSubjectColor(quickSubject, uniSubjects) }}
                                     />
                                     <BookOpen size={12} />
-                                    <span>{shortSubjectLabel(quickSubject)}</span>
+                                    <span>Subject: {shortSubjectLabel(quickSubject)}</span>
                                     <ChevronDown size={11} />
                                 </button>
 
                                 {openQuickMenu === 'subject' && (
                                     <div className="uni-quick-popover">
-                                        <div className="uni-quick-popover-title">Subject</div>
+                                        <div className="uni-quick-popover-title">Pick Subject</div>
                                         {uniSubjects.map((sub) => (
                                             <button
                                                 key={sub}
@@ -1523,20 +1594,19 @@ export default function Dashboard({
                                 ref={quickInputRef}
                                 type="text"
                                 className="uni-quick-input"
-                                placeholder="Task to execute (press Enter)..."
+                                placeholder="Type a university task and press Enter..."
                                 value={quickTitle}
                                 onChange={(e) => setQuickTitle(e.target.value)}
                             />
 
-                            <div className="uni-quick-chip-wrap click-menu-anchor">
+                            <div className="uni-quick-chip-wrap">
                                 <button
                                     type="button"
                                     className={`uni-quick-chip date-chip ${openQuickMenu === 'date' ? 'is-open' : ''}`}
-                                    onClick={() => toggleQuickMenu('date')}
-                                    aria-expanded={openQuickMenu === 'date'}
+                                    onClick={() => setOpenQuickMenu((p) => (p === 'date' ? null : 'date'))}
                                 >
                                     <Calendar size={11} />
-                                    <span>{quickDeadline}</span>
+                                    <span>Due: {quickDeadline}</span>
                                     <ChevronDown size={10} />
                                 </button>
 
@@ -1552,21 +1622,20 @@ export default function Dashboard({
                                 )}
                             </div>
 
-                            <div className="uni-quick-chip-wrap click-menu-anchor">
+                            <div className="uni-quick-chip-wrap">
                                 <button
                                     type="button"
                                     className={`uni-quick-chip ${getQuietPriorityTone(activeQuickPriorityObj.value)} ${openQuickMenu === 'priority' ? 'is-open' : ''}`}
-                                    onClick={() => toggleQuickMenu('priority')}
-                                    aria-expanded={openQuickMenu === 'priority'}
+                                    onClick={() => setOpenQuickMenu((p) => (p === 'priority' ? null : 'priority'))}
                                 >
                                     <Flag size={11} />
-                                    <span>{activeQuickPriorityObj.label}</span>
+                                    <span>Priority: {activeQuickPriorityObj.label}</span>
                                     <ChevronDown size={11} />
                                 </button>
 
                                 {openQuickMenu === 'priority' && (
                                     <div className="uni-quick-popover right-aligned">
-                                        <div className="uni-quick-popover-title">Priority</div>
+                                        <div className="uni-quick-popover-title">Set Priority</div>
                                         <button
                                             type="button"
                                             className={`uni-quick-popover-item ${!quickPriorityManual ? 'active' : ''}`}
@@ -1577,7 +1646,7 @@ export default function Dashboard({
                                                 quickInputRef.current?.focus();
                                             }}
                                         >
-                                            <span>Auto (Due Date)</span>
+                                            <span>Auto from Due Date</span>
                                         </button>
                                         {uniPriorities.map((opt) => (
                                             <button
@@ -1598,21 +1667,20 @@ export default function Dashboard({
                                 )}
                             </div>
 
-                            <div className="uni-quick-chip-wrap click-menu-anchor">
+                            <div className="uni-quick-chip-wrap">
                                 <button
                                     type="button"
                                     className={`uni-quick-chip ${openQuickMenu === 'nature' ? 'is-open' : ''}`}
-                                    onClick={() => toggleQuickMenu('nature')}
-                                    aria-expanded={openQuickMenu === 'nature'}
+                                    onClick={() => setOpenQuickMenu((p) => (p === 'nature' ? null : 'nature'))}
                                 >
                                     <Tag size={11} />
-                                    <span>{activeQuickNatureLabel}</span>
+                                    <span>Type: {activeQuickNatureLabel}</span>
                                     <ChevronDown size={11} />
                                 </button>
 
                                 {openQuickMenu === 'nature' && (
                                     <div className="uni-quick-popover right-aligned">
-                                        <div className="uni-quick-popover-title">Task Type</div>
+                                        <div className="uni-quick-popover-title">Pick Task Type</div>
                                         {uniNatures.map((opt) => {
                                             const IconComp = getNatureIcon(opt.iconName);
                                             return (
@@ -1638,7 +1706,7 @@ export default function Dashboard({
                             {quickTitle.trim() && (
                                 <button type="submit" className="uni-quick-submit-btn">
                                     <Plus size={14} />
-                                    <span>Add Task</span>
+                                    <span>Create Task</span>
                                 </button>
                             )}
                         </div>
@@ -1650,7 +1718,7 @@ export default function Dashboard({
                             <input
                                 type="text"
                                 className="dash-focus-search-input"
-                                placeholder="Search..."
+                                placeholder="Search task title or subject..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 aria-label="Search tasks"
@@ -1660,27 +1728,26 @@ export default function Dashboard({
                                     type="button"
                                     className="dash-focus-search-clear"
                                     onClick={() => setSearchQuery('')}
-                                    aria-label="Clear search"
+                                    aria-label="Clear search query"
                                 >
                                     <X size={12} />
                                 </button>
                             )}
                         </div>
 
-                        <div className="collapsible-filter-wrapper click-menu-anchor">
+                        <div className="collapsible-filter-wrapper">
                             <button
                                 type="button"
                                 className={`collapsible-filter-trigger ${filterSubject !== 'All Subjects' ? 'has-selection' : ''}`}
-                                onClick={() => toggleFilterMenu('subject')}
+                                onClick={() => setOpenFilterMenu((p) => (p === 'subject' ? null : 'subject'))}
                                 aria-expanded={openFilterMenu === 'subject'}
                             >
-                                <BookOpen size={13} />
-                                <span>{filterSubject === 'All Subjects' ? 'Subject' : shortSubjectLabel(filterSubject)}</span>
-                                <ChevronDown size={13} />
+                                <BookOpen size={12} />
+                                <span>{filterSubject === 'All Subjects' ? 'All Subjects' : shortSubjectLabel(filterSubject)}</span>
+                                <ChevronDown size={12} />
                             </button>
-
                             {openFilterMenu === 'subject' && (
-                                <div className="collapsible-filter-dropdown">
+                                <div className="filter-dropdown-menu">
                                     {['All Subjects', ...uniSubjects].map((sub) => (
                                         <button
                                             key={sub}
@@ -1704,20 +1771,19 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        <div className="collapsible-filter-wrapper click-menu-anchor">
+                        <div className="collapsible-filter-wrapper">
                             <button
                                 type="button"
                                 className={`collapsible-filter-trigger ${filterNature !== 'All' ? 'has-selection' : ''}`}
-                                onClick={() => toggleFilterMenu('nature')}
+                                onClick={() => setOpenFilterMenu((p) => (p === 'nature' ? null : 'nature'))}
                                 aria-expanded={openFilterMenu === 'nature'}
                             >
-                                <Tag size={13} />
-                                <span>{activeNatureLabel}</span>
-                                <ChevronDown size={13} />
+                                <Tag size={12} />
+                                <span>{activeNatureFilterObj.label}</span>
+                                <ChevronDown size={12} />
                             </button>
-
                             {openFilterMenu === 'nature' && (
-                                <div className="collapsible-filter-dropdown">
+                                <div className="filter-dropdown-menu">
                                     <button
                                         type="button"
                                         className={`filter-dropdown-pill ${filterNature === 'All' ? 'active' : ''}`}
@@ -1726,7 +1792,7 @@ export default function Dashboard({
                                             setOpenFilterMenu(null);
                                         }}
                                     >
-                                        <ListTodo size={13} />
+                                        <ListTodo size={12} />
                                         <span>All Types</span>
                                     </button>
                                     {uniNatures.map((option) => {
@@ -1741,7 +1807,7 @@ export default function Dashboard({
                                                     setOpenFilterMenu(null);
                                                 }}
                                             >
-                                                <IconComp size={13} />
+                                                <IconComp size={12} />
                                                 <span>{option.label}</span>
                                             </button>
                                         );
@@ -1750,20 +1816,19 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        <div className="collapsible-filter-wrapper click-menu-anchor">
+                        <div className="collapsible-filter-wrapper">
                             <button
                                 type="button"
                                 className={`collapsible-filter-trigger ${filterPriority !== 'All Priorities' ? 'has-selection' : ''}`}
-                                onClick={() => toggleFilterMenu('priority')}
+                                onClick={() => setOpenFilterMenu((p) => (p === 'priority' ? null : 'priority'))}
                                 aria-expanded={openFilterMenu === 'priority'}
                             >
-                                <Flag size={13} />
-                                <span>{activePriorityFilterLabel}</span>
-                                <ChevronDown size={13} />
+                                <Flag size={12} />
+                                <span>{activePriorityFilterObj.label}</span>
+                                <ChevronDown size={12} />
                             </button>
-
                             {openFilterMenu === 'priority' && (
-                                <div className="collapsible-filter-dropdown">
+                                <div className="filter-dropdown-menu">
                                     <button
                                         type="button"
                                         className={`filter-dropdown-pill ${filterPriority === 'All Priorities' ? 'active' : ''}`}
@@ -1791,20 +1856,19 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        <div className="collapsible-filter-wrapper click-menu-anchor">
+                        <div className="collapsible-filter-wrapper">
                             <button
                                 type="button"
                                 className={`collapsible-filter-trigger ${filterDate !== 'all_dates' ? 'has-selection' : ''}`}
-                                onClick={() => toggleFilterMenu('date')}
+                                onClick={() => setOpenFilterMenu((p) => (p === 'date' ? null : 'date'))}
                                 aria-expanded={openFilterMenu === 'date'}
                             >
-                                <Calendar size={13} />
-                                <span>{activeDateFilterLabel}</span>
-                                <ChevronDown size={13} />
+                                <Calendar size={12} />
+                                <span>{activeDateFilterObj.label}</span>
+                                <ChevronDown size={12} />
                             </button>
-
                             {openFilterMenu === 'date' && (
-                                <div className="collapsible-filter-dropdown">
+                                <div className="filter-dropdown-menu">
                                     {DEADLINE_FILTER_OPTIONS.map((opt) => (
                                         <button
                                             key={opt.value}
@@ -1815,27 +1879,26 @@ export default function Dashboard({
                                                 setOpenFilterMenu(null);
                                             }}
                                         >
-                                            {opt.label}
+                                            <span>{opt.label}</span>
                                         </button>
                                     ))}
                                 </div>
                             )}
                         </div>
 
-                        <div className="collapsible-filter-wrapper click-menu-anchor">
+                        <div className="collapsible-filter-wrapper">
                             <button
                                 type="button"
-                                className="collapsible-filter-trigger"
-                                onClick={() => toggleFilterMenu('sort')}
+                                className={`collapsible-filter-trigger ${sortBy !== 'deadline_asc' ? 'has-selection' : ''}`}
+                                onClick={() => setOpenFilterMenu((p) => (p === 'sort' ? null : 'sort'))}
                                 aria-expanded={openFilterMenu === 'sort'}
                             >
-                                <ArrowUpDown size={13} />
-                                <span>{activeSortLabel}</span>
-                                <ChevronDown size={13} />
+                                <ArrowUpDown size={12} />
+                                <span>{activeSortObj.label}</span>
+                                <ChevronDown size={12} />
                             </button>
-
                             {openFilterMenu === 'sort' && (
-                                <div className="collapsible-filter-dropdown">
+                                <div className="filter-dropdown-menu">
                                     {SORT_OPTIONS.map((opt) => (
                                         <button
                                             key={opt.value}
@@ -1846,7 +1909,7 @@ export default function Dashboard({
                                                 setOpenFilterMenu(null);
                                             }}
                                         >
-                                            {opt.label}
+                                            <span>{opt.label}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -1860,7 +1923,7 @@ export default function Dashboard({
                                 onClick={handleResetAllFilters}
                             >
                                 <RotateCcw size={12} />
-                                <span>Reset</span>
+                                <span>Reset Filters</span>
                             </button>
                         )}
                     </div>
@@ -1870,409 +1933,425 @@ export default function Dashboard({
                         className={`tasks-scroll-container ${hasTasksScrollbar ? 'has-scrollbar' : 'no-scrollbar'}`}
                     >
                         {isGroupedView ? (
-                            <div className={`subject-parent-grid cols-${computedTaskColumns}`}>
-                                {groupedColumns.map((colGroups, colIdx) => (
-                                    <div key={`subj-col-${colIdx}`} className="subject-column-stack">
-                                        {colGroups.map((group) => {
-                                            const nearestDaysLeft = group.nearestTask?.daysLeft ?? null;
-                                            const nearestReminder = group.nearestTask?.reminderText || '';
-                                            const nearestOverdue = nearestDaysLeft !== null && nearestDaysLeft < 0;
+                            subjectGroups.length === 0 ? (
+                                <div className="empty-tasks-container">
+                                    <p className="empty-tasks-text">
+                                        No subjects or tasks match the selected week filter.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="empty-add-task-btn"
+                                        onClick={handleResetAllFilters}
+                                    >
+                                        <RotateCcw size={13} />
+                                        <span>Reset Filters</span>
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className={`subject-parent-grid cols-${computedTaskColumns}`}>
+                                    {groupedColumns.map((colGroups, colIdx) => (
+                                        <div key={`subj-col-${colIdx}`} className="subject-column-stack">
+                                            {colGroups.map((group) => {
+                                                const nearestDaysLeft = group.nearestTask?.daysLeft ?? null;
+                                                const nearestReminder = group.nearestTask?.reminderText || '';
+                                                const nearestOverdue = nearestDaysLeft !== null && nearestDaysLeft < 0;
 
-                                            return (
-                                                <div
-                                                    key={group.subject}
-                                                    className="subject-parent-card"
-                                                    style={{
-                                                        borderLeftColor: group.color,
-                                                        '--subject-color': group.color
-                                                    }}
-                                                >
-                                                    <div className="subject-parent-header">
-                                                        <div className="subject-parent-title-wrap">
-                                                            <span className="task-subject-badge subject-parent-badge">
-                                                                <span
-                                                                    className="cal-task-dot"
-                                                                    style={{ backgroundColor: group.color }}
-                                                                />
-                                                                <span>{group.subject}</span>
-                                                            </span>
-                                                            <span className="subject-parent-count">
-                                                                {group.tasks.length} {group.tasks.length === 1 ? 'task' : 'tasks'}
-                                                            </span>
+                                                return (
+                                                    <div
+                                                        key={group.subject}
+                                                        className="subject-parent-card"
+                                                        style={{
+                                                            borderLeftColor: group.color,
+                                                            '--subject-color': group.color
+                                                        }}
+                                                    >
+                                                        <div className="subject-parent-header">
+                                                            <div className="subject-parent-title-wrap">
+                                                                <span className="task-subject-badge subject-parent-badge">
+                                                                    <span
+                                                                        className="cal-task-dot"
+                                                                        style={{ backgroundColor: group.color }}
+                                                                    />
+                                                                    <span>{group.subject}</span>
+                                                                </span>
+                                                                <span className="subject-parent-count">
+                                                                    {group.tasks.length} {group.tasks.length === 1 ? 'task' : 'tasks'}
+                                                                </span>
+                                                            </div>
+
+                                                            <div className="subject-parent-nearest-due">
+                                                                {group.nearestTask ? (
+                                                                    <>
+                                                                        <span className="subject-nearest-label">Nearest Due</span>
+                                                                        <span className={`subject-nearest-value ${nearestOverdue ? 'is-overdue' : ''}`}>
+                                                                            {group.nearestTask.date || todayStr}
+                                                                            {nearestReminder ? ` · ${nearestReminder}` : ''}
+                                                                        </span>
+                                                                    </>
+                                                                ) : (
+                                                                    <span className="subject-nearest-empty">No tasks</span>
+                                                                )}
+                                                            </div>
                                                         </div>
 
-                                                        <div className="subject-parent-nearest-due">
-                                                            {group.nearestTask ? (
-                                                                <>
-                                                                    <span className="subject-nearest-label">Nearest</span>
-                                                                    <span className={`subject-nearest-value ${nearestOverdue ? 'is-overdue' : ''}`}>
-                                                                        {group.nearestTask.date || todayStr}
-                                                                        {nearestReminder ? ` · ${nearestReminder}` : ''}
-                                                                    </span>
-                                                                </>
-                                                            ) : (
-                                                                <span className="subject-nearest-empty">No tasks</span>
-                                                            )}
-                                                        </div>
-                                                    </div>
+                                                        {group.tasks.length > 0 && (
+                                                            <div className="subject-children-ledger">
+                                                                {group.tasks.map((task) => {
+                                                                    const matchedNature = natureMap.get(task.badge);
+                                                                    const natureLabel = matchedNature ? matchedNature.label : capitalize(task.badge);
+                                                                    const taskPriorityVal = task.effectivePriority || 'medium';
+                                                                    const matchedPriority = priorityMap.get(taskPriorityVal);
+                                                                    const priorityLabel = matchedPriority ? matchedPriority.label : capitalize(taskPriorityVal);
+                                                                    const isRevealed = revealedTaskIds.includes(task.id);
+                                                                    const isEditingThis = editingUniTaskId === task.id;
+                                                                    const isMenuOpen = openCardMenuId === task.id;
+                                                                    const dueDisplay = task.date || todayStr;
+                                                                    const reminderSuffix = task.reminderText ? ` (${task.reminderText})` : '';
+                                                                    const isOverdue = task.daysLeft !== null && task.daysLeft < 0;
 
-                                                    {group.tasks.length > 0 && (
-                                                        <div className="subject-children-ledger">
-                                                            {group.tasks.map((task) => {
-                                                                const matchedNature = natureMap.get(task.badge);
-                                                                const natureLabel = matchedNature ? matchedNature.label : capitalize(task.badge);
-                                                                const taskPriorityVal = task.effectivePriority || 'medium';
-                                                                const matchedPriority = priorityMap.get(taskPriorityVal);
-                                                                const priorityLabel = matchedPriority ? matchedPriority.label : capitalize(taskPriorityVal);
-                                                                const isRevealed = revealedTaskIds.includes(task.id);
-                                                                const isEditingThis = editingUniTaskId === task.id;
-                                                                const isMenuOpen = openCardMenuId === task.id;
-                                                                const dueDisplay = task.date || todayStr;
-                                                                const reminderSuffix = task.reminderText ? ` (${task.reminderText})` : '';
-                                                                const isOverdue = task.daysLeft !== null && task.daysLeft < 0;
-
-                                                                return (
-                                                                    <div
-                                                                        key={task.id}
-                                                                        className={`subject-child-row ${isRevealed ? 'is-revealed' : ''} ${isEditingThis ? 'is-editing' : ''} ${isMenuOpen ? 'is-menu-open' : ''}`}
-                                                                        draggable={!isEditingThis}
-                                                                        onDragStart={(event) => {
-                                                                            if (isEditingThis) {
-                                                                                event.preventDefault();
-                                                                                return;
-                                                                            }
-                                                                            event.dataTransfer.setData('text/plain', task.id.toString());
-                                                                            event.dataTransfer.effectAllowed = 'move';
-                                                                            if (onDragStart) onDragStart();
-                                                                        }}
-                                                                        onDragEnd={() => {
-                                                                            if (onDragEnd) onDragEnd();
-                                                                        }}
-                                                                    >
-                                                                        <div className="subject-child-main-line">
-                                                                            <button
-                                                                                type="button"
-                                                                                className={`subject-nature-trigger ${isRevealed ? 'is-open' : ''}`}
-                                                                                onClick={() => toggleRevealTaskTitle(task.id)}
-                                                                                aria-expanded={isRevealed}
-                                                                            >
-                                                                                <span className="subject-nature-name">{natureLabel}</span>
-                                                                                <span className={`quiet-priority-label ${getQuietPriorityTone(taskPriorityVal)}`}>
-                                                                                    {task.priorityLocked && <Lock size={9} />}
-                                                                                    <span>{priorityLabel}</span>
-                                                                                </span>
-                                                                                <ChevronDown
-                                                                                    size={14}
-                                                                                    strokeWidth={2.2}
-                                                                                    className={`subject-badge-chevron ${isRevealed ? 'rotated' : ''}`}
-                                                                                />
-                                                                            </button>
-
-                                                                            <div className="task-card-menu-wrap">
+                                                                    return (
+                                                                        <div
+                                                                            key={task.id}
+                                                                            className={`subject-child-row ${isRevealed ? 'is-revealed' : ''} ${isEditingThis ? 'is-editing' : ''} ${isMenuOpen ? 'is-menu-open' : ''}`}
+                                                                            draggable={!isEditingThis}
+                                                                            onDragStart={(event) => {
+                                                                                if (isEditingThis) {
+                                                                                    event.preventDefault();
+                                                                                    return;
+                                                                                }
+                                                                                event.dataTransfer.setData('text/plain', task.id.toString());
+                                                                                event.dataTransfer.effectAllowed = 'move';
+                                                                                if (onDragStart) onDragStart();
+                                                                            }}
+                                                                            onDragEnd={() => {
+                                                                                if (onDragEnd) onDragEnd();
+                                                                            }}
+                                                                        >
+                                                                            <div className="subject-child-main-line">
                                                                                 <button
                                                                                     type="button"
-                                                                                    className="task-card-menu-trigger"
-                                                                                    aria-label="Task options"
-                                                                                    onClick={(e) => {
-                                                                                        e.stopPropagation();
-                                                                                        if (!isRevealed) {
-                                                                                            toggleRevealTaskTitle(task.id);
-                                                                                        }
-                                                                                        setOpenCardMenuId((prev) => (prev === task.id ? null : task.id));
-                                                                                    }}
+                                                                                    className={`subject-nature-trigger ${isRevealed ? 'is-open' : ''}`}
+                                                                                    onClick={() => toggleRevealTaskTitle(task.id)}
+                                                                                    aria-expanded={isRevealed}
                                                                                 >
-                                                                                    <MoreVertical size={13} />
+                                                                                    <span className="subject-nature-name">{natureLabel}</span>
+                                                                                    <span className={`quiet-priority-label ${getQuietPriorityTone(taskPriorityVal)}`}>
+                                                                                        {task.priorityLocked && <Lock size={9} />}
+                                                                                        <span>{priorityLabel}</span>
+                                                                                    </span>
+                                                                                    <ChevronDown
+                                                                                        size={14}
+                                                                                        strokeWidth={2.2}
+                                                                                        className={`subject-badge-chevron ${isRevealed ? 'rotated' : ''}`}
+                                                                                    />
                                                                                 </button>
 
-                                                                                {isMenuOpen && (
-                                                                                    <div className="task-card-action-menu">
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            className="task-card-menu-item done"
-                                                                                            onClick={(e) => {
-                                                                                                setOpenCardMenuId(null);
-                                                                                                onMarkDone(task, e);
-                                                                                            }}
-                                                                                        >
-                                                                                            <Check size={13} />
-                                                                                            <span>Complete</span>
-                                                                                        </button>
+                                                                                <div className="task-card-menu-wrap">
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="task-card-menu-trigger"
+                                                                                        aria-label="Task actions"
+                                                                                        onClick={(e) => {
+                                                                                            e.stopPropagation();
+                                                                                            if (!isRevealed) {
+                                                                                                toggleRevealTaskTitle(task.id);
+                                                                                            }
+                                                                                            setOpenCardMenuId((prev) => (prev === task.id ? null : task.id));
+                                                                                        }}
+                                                                                    >
+                                                                                        <MoreVertical size={13} />
+                                                                                    </button>
 
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            className="task-card-menu-item edit"
-                                                                                            onClick={() => handleStartUniInlineEdit(task)}
-                                                                                        >
-                                                                                            <Edit3 size={13} />
-                                                                                            <span>Edit</span>
-                                                                                        </button>
+                                                                                    {isMenuOpen && (
+                                                                                        <div className="task-card-action-menu">
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="task-card-menu-item done"
+                                                                                                onClick={(e) => {
+                                                                                                    setOpenCardMenuId(null);
+                                                                                                    onMarkDone(task, e);
+                                                                                                }}
+                                                                                            >
+                                                                                                <Check size={13} />
+                                                                                                <span>Mark Completed</span>
+                                                                                            </button>
 
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            className="task-card-menu-item clone"
-                                                                                            onClick={() => handleDuplicateTask(task)}
-                                                                                        >
-                                                                                            <Copy size={13} />
-                                                                                            <span>Duplicate</span>
-                                                                                        </button>
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="task-card-menu-item edit"
+                                                                                                onClick={() => handleStartUniInlineEdit(task)}
+                                                                                            >
+                                                                                                <Edit3 size={13} />
+                                                                                                <span>Edit Task</span>
+                                                                                            </button>
 
-                                                                                        <button
-                                                                                            type="button"
-                                                                                            className="task-card-menu-item delete"
-                                                                                            onClick={() => handleDeleteTask(task.id)}
-                                                                                        >
-                                                                                            <Trash2 size={13} />
-                                                                                            <span>Delete</span>
-                                                                                        </button>
-                                                                                    </div>
-                                                                                )}
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="task-card-menu-item clone"
+                                                                                                onClick={() => handleDuplicateTask(task)}
+                                                                                            >
+                                                                                                <Copy size={13} />
+                                                                                                <span>Duplicate Task</span>
+                                                                                            </button>
+
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="task-card-menu-item delete"
+                                                                                                onClick={() => handleDeleteTask(task.id)}
+                                                                                            >
+                                                                                                <Trash2 size={13} />
+                                                                                                <span>Delete Task</span>
+                                                                                            </button>
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
                                                                             </div>
-                                                                        </div>
 
-                                                                        {isRevealed && (
-                                                                            <div className="subject-child-revealed-box animate-soft-reveal">
-                                                                                {isEditingThis ? (
-                                                                                    <>
-                                                                                        <div className="subject-edit-params-row">
-                                                                                            <div className="uni-quick-chip-wrap">
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    className="uni-quick-chip"
-                                                                                                    onClick={() =>
-                                                                                                        setOpenEditPicker((prev) => (prev === 'subject' ? null : 'subject'))
-                                                                                                    }
-                                                                                                >
-                                                                                                    <BookOpen size={11} />
-                                                                                                    <span>{shortSubjectLabel(editUniDraft.subject)}</span>
-                                                                                                    <ChevronDown size={10} />
-                                                                                                </button>
+                                                                            {isRevealed && (
+                                                                                <div className="subject-child-revealed-box animate-soft-reveal">
+                                                                                    {isEditingThis ? (
+                                                                                        <>
+                                                                                            <div className="subject-edit-params-row">
+                                                                                                <div className="uni-quick-chip-wrap">
+                                                                                                    <button
+                                                                                                        type="button"
+                                                                                                        className="uni-quick-chip"
+                                                                                                        onClick={() =>
+                                                                                                            setOpenEditPicker((prev) => (prev === 'subject' ? null : 'subject'))
+                                                                                                        }
+                                                                                                    >
+                                                                                                        <BookOpen size={11} />
+                                                                                                        <span>{shortSubjectLabel(editUniDraft.subject)}</span>
+                                                                                                        <ChevronDown size={10} />
+                                                                                                    </button>
 
-                                                                                                {openEditPicker === 'subject' && (
-                                                                                                    <div className="uni-quick-popover">
-                                                                                                        <div className="uni-quick-popover-title">Subject</div>
-                                                                                                        {uniSubjects.map((sub) => (
-                                                                                                            <button
-                                                                                                                key={sub}
-                                                                                                                type="button"
-                                                                                                                className={`uni-quick-popover-item ${editUniDraft.subject === sub ? 'active' : ''}`}
-                                                                                                                onClick={() => {
-                                                                                                                    setEditUniDraft((prev) => ({ ...prev, subject: sub }));
-                                                                                                                    setOpenEditPicker(null);
-                                                                                                                }}
-                                                                                                            >
-                                                                                                                <span
-                                                                                                                    className="cal-task-dot"
-                                                                                                                    style={{
-                                                                                                                        backgroundColor:
-                                                                                                                            subjectColorMap.get(sub) ||
-                                                                                                                            getSubjectColor(sub, uniSubjects)
-                                                                                                                    }}
-                                                                                                                />
-                                                                                                                <span>{sub}</span>
-                                                                                                            </button>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                )}
-                                                                                            </div>
-
-                                                                                            <div className="uni-quick-chip-wrap">
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    className="uni-quick-chip"
-                                                                                                    onClick={() =>
-                                                                                                        setOpenEditPicker((prev) => (prev === 'nature' ? null : 'nature'))
-                                                                                                    }
-                                                                                                >
-                                                                                                    <Tag size={11} />
-                                                                                                    <span>
-                                                                                                        {natureMap.get(editUniDraft.badge)?.label ||
-                                                                                                            capitalize(editUniDraft.badge)}
-                                                                                                    </span>
-                                                                                                    <ChevronDown size={10} />
-                                                                                                </button>
-
-                                                                                                {openEditPicker === 'nature' && (
-                                                                                                    <div className="uni-quick-popover right-aligned">
-                                                                                                        <div className="uni-quick-popover-title">Nature / Type</div>
-                                                                                                        {uniNatures.map((opt) => {
-                                                                                                            const IconComp = getNatureIcon(opt.iconName);
-                                                                                                            return (
+                                                                                                    {openEditPicker === 'subject' && (
+                                                                                                        <div className="uni-quick-popover">
+                                                                                                            <div className="uni-quick-popover-title">Subject</div>
+                                                                                                            {uniSubjects.map((sub) => (
                                                                                                                 <button
-                                                                                                                    key={opt.value}
+                                                                                                                    key={sub}
                                                                                                                     type="button"
-                                                                                                                    className={`uni-quick-popover-item ${editUniDraft.badge === opt.value ? 'active' : ''}`}
+                                                                                                                    className={`uni-quick-popover-item ${editUniDraft.subject === sub ? 'active' : ''}`}
                                                                                                                     onClick={() => {
-                                                                                                                        setEditUniDraft((prev) => ({ ...prev, badge: opt.value }));
+                                                                                                                        setEditUniDraft((prev) => ({ ...prev, subject: sub }));
                                                                                                                         setOpenEditPicker(null);
                                                                                                                     }}
                                                                                                                 >
-                                                                                                                    <IconComp size={12} />
-                                                                                                                    <span>{opt.label}</span>
+                                                                                                                    <span
+                                                                                                                        className="cal-task-dot"
+                                                                                                                        style={{
+                                                                                                                            backgroundColor:
+                                                                                                                                subjectColorMap.get(sub) ||
+                                                                                                                                getSubjectColor(sub, uniSubjects)
+                                                                                                                        }}
+                                                                                                                    />
+                                                                                                                    <span>{sub}</span>
                                                                                                                 </button>
-                                                                                                            );
-                                                                                                        })}
-                                                                                                    </div>
-                                                                                                )}
-                                                                                            </div>
+                                                                                                            ))}
+                                                                                                        </div>
+                                                                                                    )}
+                                                                                                </div>
 
-                                                                                            <div className="uni-quick-chip-wrap">
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    className="uni-quick-chip date-chip"
-                                                                                                    onClick={handleToggleEditDatePicker}
-                                                                                                >
-                                                                                                    <Calendar size={11} />
-                                                                                                    <span>{editUniDraft.date || todayStr}</span>
-                                                                                                    <ChevronDown size={10} />
-                                                                                                </button>
+                                                                                                <div className="uni-quick-chip-wrap">
+                                                                                                    <button
+                                                                                                        type="button"
+                                                                                                        className="uni-quick-chip"
+                                                                                                        onClick={() =>
+                                                                                                            setOpenEditPicker((prev) => (prev === 'nature' ? null : 'nature'))
+                                                                                                        }
+                                                                                                    >
+                                                                                                        <Tag size={11} />
+                                                                                                        <span>
+                                                                                                            {natureMap.get(editUniDraft.badge)?.label ||
+                                                                                                                capitalize(editUniDraft.badge)}
+                                                                                                        </span>
+                                                                                                        <ChevronDown size={10} />
+                                                                                                    </button>
 
-                                                                                                {openEditPicker === 'date' && (
-                                                                                                    <MiniCalendarPicker
-                                                                                                        selectedDateStr={editUniDraft.date}
-                                                                                                        dropUp={editCalendarPos.dropUp}
-                                                                                                        leftOffset={editCalendarPos.leftOffset}
-                                                                                                        onSelectDate={(formattedDate) => {
-                                                                                                            setEditUniDraft((prev) => ({
-                                                                                                                ...prev,
-                                                                                                                date: formattedDate,
-                                                                                                                priority: prev.priorityLocked
-                                                                                                                    ? prev.priority
-                                                                                                                    : computeDynamicPriority({ date: formattedDate }, uniPriorities)
-                                                                                                            }));
-                                                                                                        }}
-                                                                                                        onClose={() => {
-                                                                                                            setOpenEditPicker(null);
-                                                                                                            setEditCalendarPos({ dropUp: false, leftOffset: null });
-                                                                                                        }}
-                                                                                                    />
-                                                                                                )}
-                                                                                            </div>
+                                                                                                    {openEditPicker === 'nature' && (
+                                                                                                        <div className="uni-quick-popover right-aligned">
+                                                                                                            <div className="uni-quick-popover-title">Task Type</div>
+                                                                                                            {uniNatures.map((opt) => {
+                                                                                                                const IconComp = getNatureIcon(opt.iconName);
+                                                                                                                return (
+                                                                                                                    <button
+                                                                                                                        key={opt.value}
+                                                                                                                        type="button"
+                                                                                                                        className={`uni-quick-popover-item ${editUniDraft.badge === opt.value ? 'active' : ''}`}
+                                                                                                                        onClick={() => {
+                                                                                                                            setEditUniDraft((prev) => ({ ...prev, badge: opt.value }));
+                                                                                                                            setOpenEditPicker(null);
+                                                                                                                        }}
+                                                                                                                    >
+                                                                                                                        <IconComp size={12} />
+                                                                                                                        <span>{opt.label}</span>
+                                                                                                                    </button>
+                                                                                                                );
+                                                                                                            })}
+                                                                                                        </div>
+                                                                                                    )}
+                                                                                                </div>
 
-                                                                                            <div className="uni-quick-chip-wrap">
-                                                                                                <button
-                                                                                                    type="button"
-                                                                                                    className={`quiet-priority-label ${getQuietPriorityTone(editUniDraft.priority)}`}
-                                                                                                    onClick={() =>
-                                                                                                        setOpenEditPicker((prev) => (prev === 'priority' ? null : 'priority'))
-                                                                                                    }
-                                                                                                >
-                                                                                                    {editUniDraft.priorityLocked && <Lock size={9} />}
-                                                                                                    <span>
-                                                                                                        {priorityMap.get(editUniDraft.priority)?.label ||
-                                                                                                            capitalize(editUniDraft.priority || 'medium')}
-                                                                                                    </span>
-                                                                                                    <ChevronDown size={10} />
-                                                                                                </button>
+                                                                                                <div className="uni-quick-chip-wrap">
+                                                                                                    <button
+                                                                                                        type="button"
+                                                                                                        className="uni-quick-chip date-chip"
+                                                                                                        onClick={handleToggleEditDatePicker}
+                                                                                                    >
+                                                                                                        <Calendar size={11} />
+                                                                                                        <span>{editUniDraft.date || todayStr}</span>
+                                                                                                        <ChevronDown size={10} />
+                                                                                                    </button>
 
-                                                                                                {openEditPicker === 'priority' && (
-                                                                                                    <div className="uni-quick-popover right-aligned">
-                                                                                                        <div className="uni-quick-popover-title">Priority</div>
-                                                                                                        <button
-                                                                                                            type="button"
-                                                                                                            className={`uni-quick-popover-item ${!editUniDraft.priorityLocked ? 'active' : ''}`}
-                                                                                                            onClick={() => {
+                                                                                                    {openEditPicker === 'date' && (
+                                                                                                        <MiniCalendarPicker
+                                                                                                            selectedDateStr={editUniDraft.date}
+                                                                                                            dropUp={editCalendarPos.dropUp}
+                                                                                                            leftOffset={editCalendarPos.leftOffset}
+                                                                                                            onSelectDate={(formattedDate) => {
                                                                                                                 setEditUniDraft((prev) => ({
                                                                                                                     ...prev,
-                                                                                                                    priorityLocked: false,
-                                                                                                                    priority: computeDynamicPriority({ date: prev.date }, uniPriorities)
+                                                                                                                    date: formattedDate,
+                                                                                                                    priority: prev.priorityLocked
+                                                                                                                        ? prev.priority
+                                                                                                                        : computeDynamicPriority({ date: formattedDate }, uniPriorities)
                                                                                                                 }));
-                                                                                                                setOpenEditPicker(null);
                                                                                                             }}
-                                                                                                        >
-                                                                                                            <span>Auto (Due Date)</span>
-                                                                                                        </button>
-                                                                                                        {uniPriorities.map((opt) => (
+                                                                                                            onClose={() => {
+                                                                                                                setOpenEditPicker(null);
+                                                                                                                setEditCalendarPos({ dropUp: false, leftOffset: null });
+                                                                                                            }}
+                                                                                                        />
+                                                                                                    )}
+                                                                                                </div>
+
+                                                                                                <div className="uni-quick-chip-wrap">
+                                                                                                    <button
+                                                                                                        type="button"
+                                                                                                        className={`quiet-priority-label ${getQuietPriorityTone(editUniDraft.priority)}`}
+                                                                                                        onClick={() =>
+                                                                                                            setOpenEditPicker((prev) => (prev === 'priority' ? null : 'priority'))
+                                                                                                        }
+                                                                                                    >
+                                                                                                        {editUniDraft.priorityLocked && <Lock size={9} />}
+                                                                                                        <span>
+                                                                                                            {priorityMap.get(editUniDraft.priority)?.label ||
+                                                                                                                capitalize(editUniDraft.priority || 'medium')}
+                                                                                                        </span>
+                                                                                                        <ChevronDown size={10} />
+                                                                                                    </button>
+
+                                                                                                    {openEditPicker === 'priority' && (
+                                                                                                        <div className="uni-quick-popover right-aligned">
+                                                                                                            <div className="uni-quick-popover-title">Priority</div>
                                                                                                             <button
-                                                                                                                key={opt.value}
                                                                                                                 type="button"
-                                                                                                                className={`uni-quick-popover-item ${editUniDraft.priorityLocked && editUniDraft.priority === opt.value ? 'active' : ''}`}
+                                                                                                                className={`uni-quick-popover-item ${!editUniDraft.priorityLocked ? 'active' : ''}`}
                                                                                                                 onClick={() => {
                                                                                                                     setEditUniDraft((prev) => ({
                                                                                                                         ...prev,
-                                                                                                                        priority: opt.value,
-                                                                                                                        priorityLocked: true
+                                                                                                                        priorityLocked: false,
+                                                                                                                        priority: computeDynamicPriority({ date: prev.date }, uniPriorities)
                                                                                                                     }));
                                                                                                                     setOpenEditPicker(null);
                                                                                                                 }}
                                                                                                             >
-                                                                                                                <span>{opt.label}</span>
+                                                                                                                <span>Auto from Due Date</span>
                                                                                                             </button>
-                                                                                                        ))}
-                                                                                                    </div>
-                                                                                                )}
+                                                                                                            {uniPriorities.map((opt) => (
+                                                                                                                <button
+                                                                                                                    key={opt.value}
+                                                                                                                    type="button"
+                                                                                                                    className={`uni-quick-popover-item ${editUniDraft.priorityLocked && editUniDraft.priority === opt.value ? 'active' : ''}`}
+                                                                                                                    onClick={() => {
+                                                                                                                        setEditUniDraft((prev) => ({
+                                                                                                                            ...prev,
+                                                                                                                            priority: opt.value,
+                                                                                                                            priorityLocked: true
+                                                                                                                        }));
+                                                                                                                        setOpenEditPicker(null);
+                                                                                                                    }}
+                                                                                                                >
+                                                                                                                    <span>{opt.label}</span>
+                                                                                                                </button>
+                                                                                                            ))}
+                                                                                                        </div>
+                                                                                                    )}
+                                                                                                </div>
                                                                                             </div>
-                                                                                        </div>
 
-                                                                                        <textarea
-                                                                                            ref={editUniTitleRef}
-                                                                                            rows={2}
-                                                                                            value={editUniDraft.title}
-                                                                                            onChange={(e) => {
-                                                                                                setEditUniDraft((prev) => ({ ...prev, title: e.target.value }));
-                                                                                                autoResizeTextarea(e.target);
-                                                                                            }}
-                                                                                            onKeyDown={(e) => {
-                                                                                                if (e.key === 'Enter' && !e.shiftKey) {
-                                                                                                    e.preventDefault();
-                                                                                                    handleSaveUniInlineEdit(task.id);
-                                                                                                } else if (e.key === 'Escape') {
-                                                                                                    e.preventDefault();
-                                                                                                    handleCancelUniInlineEdit();
-                                                                                                }
-                                                                                            }}
-                                                                                            className="task-title task-inline-textarea"
-                                                                                            placeholder="Task title..."
-                                                                                        />
-                                                                                        <div className="task-inline-actions">
-                                                                                            <button
-                                                                                                type="button"
-                                                                                                className="stoic-action-btn done-btn"
-                                                                                                onClick={() => handleSaveUniInlineEdit(task.id)}
-                                                                                            >
-                                                                                                Save
-                                                                                            </button>
-                                                                                            <button
-                                                                                                type="button"
-                                                                                                className="stoic-action-btn delete-btn"
-                                                                                                onClick={handleCancelUniInlineEdit}
-                                                                                            >
-                                                                                                Cancel
-                                                                                            </button>
-                                                                                        </div>
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                        <span className="subject-revealed-eyebrow">Task Title</span>
-                                                                                        <div className="subject-revealed-title">
-                                                                                            {task.title}
-                                                                                        </div>
-                                                                                        <div className="subject-revealed-due-line">
-                                                                                            <span className="subject-revealed-due-label">Due Date:</span>
-                                                                                            <span className={`subject-child-due-tag ${isOverdue ? 'is-overdue' : ''}`}>
-                                                                                                {dueDisplay}{reminderSuffix}
-                                                                                            </span>
-                                                                                        </div>
-                                                                                    </>
-                                                                                )}
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                ))}
-                            </div>
+                                                                                            <textarea
+                                                                                                ref={editUniTitleRef}
+                                                                                                rows={2}
+                                                                                                value={editUniDraft.title}
+                                                                                                onChange={(e) => {
+                                                                                                    setEditUniDraft((prev) => ({ ...prev, title: e.target.value }));
+                                                                                                    autoResizeTextarea(e.target);
+                                                                                                }}
+                                                                                                onKeyDown={(e) => {
+                                                                                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                                                                                        e.preventDefault();
+                                                                                                        handleSaveUniInlineEdit(task.id);
+                                                                                                    } else if (e.key === 'Escape') {
+                                                                                                        e.preventDefault();
+                                                                                                        handleCancelUniInlineEdit();
+                                                                                                    }
+                                                                                                }}
+                                                                                                className="task-title task-inline-textarea"
+                                                                                                placeholder="Task title..."
+                                                                                            />
+                                                                                            <div className="task-inline-actions">
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    className="stoic-action-btn done-btn"
+                                                                                                    onClick={() => handleSaveUniInlineEdit(task.id)}
+                                                                                                >
+                                                                                                    Save Changes
+                                                                                                </button>
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    className="stoic-action-btn delete-btn"
+                                                                                                    onClick={handleCancelUniInlineEdit}
+                                                                                                >
+                                                                                                    Cancel Edit
+                                                                                                </button>
+                                                                                            </div>
+                                                                                        </>
+                                                                                    ) : (
+                                                                                        <>
+                                                                                            <span className="subject-revealed-eyebrow">Task Title</span>
+                                                                                            <div className="subject-revealed-title">
+                                                                                                {task.title}
+                                                                                            </div>
+                                                                                            <div className="subject-revealed-due-line">
+                                                                                                <span className="subject-revealed-due-label">Due Date:</span>
+                                                                                                <span className={`subject-child-due-tag ${isOverdue ? 'is-overdue' : ''}`}>
+                                                                                                    {dueDisplay}{reminderSuffix}
+                                                                                                </span>
+                                                                                            </div>
+                                                                                        </>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    ))}
+                                </div>
+                            )
                         ) : filteredAndSortedTasks.length === 0 ? (
                             <div className="empty-tasks-container">
                                 <p className="empty-tasks-text">
                                     {tasks.length === 0
-                                        ? 'No tasks yet. Type above to start executing.'
-                                        : `0 of ${tasks.length} tasks match.`}
+                                        ? 'No tasks yet. Type above to add your first university task.'
+                                        : `0 of ${tasks.length} tasks match your current search or filter.`}
                                 </p>
 
                                 {tasks.length === 0 ? (
@@ -2282,7 +2361,7 @@ export default function Dashboard({
                                         onClick={() => quickInputRef.current?.focus()}
                                     >
                                         <Plus size={15} />
-                                        <span>Add Task</span>
+                                        <span>Focus Task Input</span>
                                     </button>
                                 ) : (
                                     hasActiveFilters && (
@@ -2292,7 +2371,7 @@ export default function Dashboard({
                                             onClick={handleResetAllFilters}
                                         >
                                             <RotateCcw size={13} />
-                                            <span>Reset</span>
+                                            <span>Reset Filters</span>
                                         </button>
                                     )
                                 )}
@@ -2412,7 +2491,7 @@ export default function Dashboard({
 
                                                                 {openEditPicker === 'nature' && (
                                                                     <div className="uni-quick-popover right-aligned">
-                                                                        <div className="uni-quick-popover-title">Type</div>
+                                                                        <div className="uni-quick-popover-title">Task Type</div>
                                                                         {uniNatures.map((opt) => {
                                                                             const IconComp = getNatureIcon(opt.iconName);
                                                                             return (
@@ -2519,7 +2598,7 @@ export default function Dashboard({
                                                                                 setOpenEditPicker(null);
                                                                             }}
                                                                         >
-                                                                            <span>Auto (Due Date)</span>
+                                                                            <span>Auto from Due Date</span>
                                                                         </button>
                                                                         {uniPriorities.map((opt) => (
                                                                             <button
@@ -2549,14 +2628,14 @@ export default function Dashboard({
                                                                 className="stoic-action-btn done-btn"
                                                                 onClick={() => handleSaveUniInlineEdit(task.id)}
                                                             >
-                                                                Save
+                                                                Save Changes
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 className="stoic-action-btn delete-btn"
                                                                 onClick={handleCancelUniInlineEdit}
                                                             >
-                                                                Cancel
+                                                                Cancel Edit
                                                             </button>
                                                         </div>
                                                     </div>
@@ -2580,7 +2659,7 @@ export default function Dashboard({
                                                                 <button
                                                                     type="button"
                                                                     className="task-card-menu-trigger"
-                                                                    aria-label="Task options"
+                                                                    aria-label="Task actions"
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
                                                                         setOpenCardMenuId((prev) => (prev === task.id ? null : task.id));
@@ -2600,7 +2679,7 @@ export default function Dashboard({
                                                                             }}
                                                                         >
                                                                             <Check size={13} />
-                                                                            <span>Complete</span>
+                                                                            <span>Mark Completed</span>
                                                                         </button>
 
                                                                         <button
@@ -2609,7 +2688,7 @@ export default function Dashboard({
                                                                             onClick={() => handleStartUniInlineEdit(task)}
                                                                         >
                                                                             <Edit3 size={13} />
-                                                                            <span>Edit</span>
+                                                                            <span>Edit Task</span>
                                                                         </button>
 
                                                                         <button
@@ -2618,7 +2697,7 @@ export default function Dashboard({
                                                                             onClick={() => handleDuplicateTask(task)}
                                                                         >
                                                                             <Copy size={13} />
-                                                                            <span>Duplicate</span>
+                                                                            <span>Duplicate Task</span>
                                                                         </button>
 
                                                                         <button
@@ -2627,7 +2706,7 @@ export default function Dashboard({
                                                                             onClick={() => handleDeleteTask(task.id)}
                                                                         >
                                                                             <Trash2 size={13} />
-                                                                            <span>Delete</span>
+                                                                            <span>Delete Task</span>
                                                                         </button>
                                                                     </div>
                                                                 )}
@@ -2677,7 +2756,131 @@ export default function Dashboard({
                         />
                     </div>
                 </aside>
+            </div>
 
+            {/* Bottom-Fixed Apple-Style Horizontally Scrollable 7-Day Dock + Soft Drawer */}
+            <div className="week-dock-shell" aria-label="7-day week dock">
+                {activeDrawerDay && (
+                    <div className="week-dock-soft-drawer animate-soft-reveal" role="dialog" aria-label={`Tasks for ${activeDrawerDay.formattedDate}`}>
+                        <div className="week-dock-drawer-header">
+                            <div>
+                                <div className="week-dock-drawer-title">
+                                    {activeDrawerDay.weekdayShort}, {activeDrawerDay.formattedDate}
+                                </div>
+                                <div className="week-dock-drawer-sub">
+                                    {activeDrawerDay.dayTasks.length} {activeDrawerDay.dayTasks.length === 1 ? 'task' : 'tasks'} scheduled
+                                </div>
+                            </div>
+
+                            <div className="week-dock-drawer-actions">
+                                <button
+                                    type="button"
+                                    className="week-dock-apply-btn"
+                                    onClick={() => handleApplyDockFilter(dockWeekOffset, activeDrawerDay.isoKey)}
+                                >
+                                    <span>Filter Day on Board</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="week-dock-drawer-close"
+                                    onClick={() => setDockDrawerDayIso(null)}
+                                    aria-label="Close day drawer"
+                                >
+                                    <X size={13} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="week-dock-drawer-list">
+                            {activeDrawerDay.dayTasks.length === 0 ? (
+                                <div className="week-dock-drawer-empty">No university tasks due on this day.</div>
+                            ) : (
+                                activeDrawerDay.dayTasks.map((dt) => (
+                                    <div key={dt.id} className="week-dock-drawer-item">
+                                        <span
+                                            className="cal-task-dot"
+                                            style={{ backgroundColor: subjectColorMap.get(dt.subject) || getSubjectColor(dt.subject, uniSubjects) }}
+                                        />
+                                        <span className="week-dock-drawer-subj">{shortSubjectLabel(dt.subject)}</span>
+                                        <span className="week-dock-drawer-item-title">{dt.title}</span>
+                                        <button
+                                            type="button"
+                                            className="week-dock-drawer-done-btn"
+                                            onClick={(e) => onMarkDone(dt, e)}
+                                            aria-label={`Mark ${dt.title} completed`}
+                                        >
+                                            <Check size={12} />
+                                        </button>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                <div className="apple-week-dock">
+                    <div className="apple-week-switcher" role="group" aria-label="Week window">
+                        <button
+                            type="button"
+                            className={`apple-week-switch-btn ${dockWeekOffset === 0 ? 'active' : ''}`}
+                            onClick={() => {
+                                setDockWeekOffset(0);
+                                setDockDrawerDayIso(null);
+                            }}
+                        >
+                            <span>This Week</span>
+                        </button>
+                        <button
+                            type="button"
+                            className={`apple-week-switch-btn ${dockWeekOffset === 1 ? 'active' : ''}`}
+                            onClick={() => {
+                                setDockWeekOffset(1);
+                                setDockDrawerDayIso(null);
+                            }}
+                        >
+                            <span>Next Week</span>
+                        </button>
+                    </div>
+
+                    <span className="apple-dock-range">{dockRangeLabel}</span>
+
+                    <div className="apple-dock-days-scroll">
+                        <div key={`dock-week-${dockWeekOffset}`} className="apple-dock-days-track animate-soft-reveal">
+                            {dockWeekDays.map((day) => {
+                                const isDrawerOpenForDay = dockDrawerDayIso === day.isoKey;
+                                const isAppliedDay =
+                                    dockAppliedFilter &&
+                                    dockAppliedFilter.weekOffset === dockWeekOffset &&
+                                    dockAppliedFilter.dayIso === day.isoKey;
+
+                                return (
+                                    <button
+                                        key={day.isoKey}
+                                        type="button"
+                                        className={`apple-dock-day-item ${day.isToday ? 'is-today' : ''} ${isDrawerOpenForDay ? 'is-drawer-open' : ''} ${isAppliedDay ? 'is-applied' : ''}`}
+                                        onClick={() =>
+                                            setDockDrawerDayIso((prev) => (prev === day.isoKey ? null : day.isoKey))
+                                        }
+                                    >
+                                        <span className="apple-dock-weekday">{day.weekdayShort}</span>
+                                        <span className="apple-dock-daynum">{day.dayNum}</span>
+                                        {day.taskCount > 0 && (
+                                            <span className="apple-dock-count">{day.taskCount}</span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        className={`apple-dock-filter-btn ${dockAppliedFilter && dockAppliedFilter.weekOffset === dockWeekOffset && !dockAppliedFilter.dayIso ? 'is-active' : ''}`}
+                        onClick={() => handleApplyDockFilter(dockWeekOffset, null)}
+                    >
+                        <span>{dockWeekOffset === 1 ? 'Filter Next Week' : 'Filter This Week'}</span>
+                    </button>
+                </div>
             </div>
         </div>
     );

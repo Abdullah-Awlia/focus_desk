@@ -29,8 +29,8 @@
         0 12px 28px rgba(34, 48, 68, 0.09),
         0 3px 8px rgba(34, 48, 68, 0.045);
 
-    --motion-accent: var(--accent-primary, #6478b9);
-    --motion-accent-soft: var(--accent-soft, #f0f3fc);
+    --motion-accent: var(--accent-primary);
+    --motion-accent-soft: var(--accent-soft);
 }
 
 /* ---------------------------------------------------------

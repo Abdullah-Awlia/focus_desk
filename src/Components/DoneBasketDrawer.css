@@ -44,7 +44,7 @@
 
 .done-basket-drawer.peeking-drag {
     transform: translate3d(-50%, calc(100% - 20vh), 0) !important;
-    border-color: var(--accent-border, #818cf8);
+    border-color: var(--accent-border);
 }
 
 .done-basket-drawer.open.fully-expanded,
