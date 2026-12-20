@@ -10,30 +10,28 @@ import {
     HelpCircle,
     RefreshCw,
     ClipboardCheck,
-    ListTodo,
     Presentation,
     FolderGit2,
     FlaskConical,
     Mic,
     Wrench,
     BookOpen,
-    Search,
     Microscope,
     X,
-    Flag,
-    ArrowUpDown,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
     Calendar,
     Tag,
-    SlidersHorizontal,
     RotateCcw,
     Lock,
-    PanelRightClose,
-    PanelRightOpen
+    PanelRightOpen,
+    Search
 } from 'lucide-react';
 import GoogleTasksManager from './GoogleTasksManager';
+import QuickTaskCreateBar from './QuickTaskCreateBar';
+import TaskFilterBar from './TaskFilterBar';
+import TaxonomyManagerDrawer from './TaxonomyManagerDrawer';
 import './Dashboard.css';
 
 const DEFAULT_NATURE_OPTIONS = [
@@ -182,7 +180,7 @@ const toIsoDayKey = (dayObj) => {
 };
 
 const getWeekDaysList = (weekOffset = 0, todayDay = toStartOfDay(new Date())) => {
-    const dayIdx = todayDay.getDay(); // 0 = Sun
+    const dayIdx = todayDay.getDay();
     const mondayOffset = (dayIdx === 0 ? -6 : 1 - dayIdx) + weekOffset * 7;
     const monday = new Date(todayDay.getFullYear(), todayDay.getMonth(), todayDay.getDate() + mondayOffset);
 
@@ -295,14 +293,6 @@ const getQuietPriorityTone = (value) => {
         return `quiet-prio-${clean}`;
     }
     return 'quiet-prio-custom';
-};
-
-const readSidebarCollapsedState = () => {
-    try {
-        return localStorage.getItem('focusdesk_sidebar_collapsed') === 'true';
-    } catch {
-        return false;
-    }
 };
 
 const capitalize = (value) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : '');
@@ -452,9 +442,13 @@ export default function Dashboard({
     onDragStart,
     onDragEnd,
     isDoneBasketOpen = false,
-    isSidebarCollapsed: controlledSidebarCollapsed,
     dashViewMode: controlledDashViewMode,
-    setDashViewMode: controlledSetDashViewMode
+    setDashViewMode: controlledSetDashViewMode,
+    isTaxonomyDrawerOpen: controlledTaxonomyOpen,
+    setIsTaxonomyDrawerOpen: controlledSetTaxonomyOpen,
+    dockWeekOffset = 0,
+    dockAppliedFilter = null,
+    setDockAppliedFilter
 }) {
     const [uniSubjects, setUniSubjects] = useState(() => readStorageJson('focusdesk_uni_subjects', DEFAULT_SUBJECTS));
     const [uniNatures, setUniNatures] = useState(() => readStorageJson('focusdesk_uni_natures', DEFAULT_NATURE_OPTIONS));
@@ -478,17 +472,12 @@ export default function Dashboard({
     const dashViewMode = controlledDashViewMode || localDashViewMode;
     const setDashViewMode = controlledSetDashViewMode || setLocalDashViewMode;
 
-    // Dock week & day state
-    const [dockWeekOffset, setDockWeekOffset] = useState(0); // 0 = current week, 1 = next week
-    const [dockDrawerDayIso, setDockDrawerDayIso] = useState(null); // day isoKey when drawer is open
-    const [dockAppliedFilter, setDockAppliedFilter] = useState(null); // null | { weekOffset: number, dayIso: string | null }
+    const [localTaxonomyOpen, setLocalTaxonomyOpen] = useState(false);
+    const isTaxonomyDrawerOpen =
+        typeof controlledTaxonomyOpen === 'boolean' ? controlledTaxonomyOpen : localTaxonomyOpen;
+    const setIsTaxonomyDrawerOpen = controlledSetTaxonomyOpen || setLocalTaxonomyOpen;
 
     const [revealedTaskIds, setRevealedTaskIds] = useState([]);
-
-    const [fallbackSidebarCollapsed, setFallbackSidebarCollapsed] = useState(readSidebarCollapsedState);
-    const isSidebarCollapsed =
-        typeof controlledSidebarCollapsed === 'boolean' ? controlledSidebarCollapsed : fallbackSidebarCollapsed;
-
     const [hasTasksScrollbar, setHasTasksScrollbar] = useState(false);
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -497,16 +486,6 @@ export default function Dashboard({
     const [filterPriority, setFilterPriority] = useState('All Priorities');
     const [filterDate, setFilterDate] = useState('all_dates');
     const [sortBy, setSortBy] = useState('deadline_asc');
-
-    const [openFilterMenu, setOpenFilterMenu] = useState(null);
-    const [openQuickMenu, setOpenQuickMenu] = useState(null);
-
-    const [isTaxonomyDrawerOpen, setIsTaxonomyDrawerOpen] = useState(false);
-    const [taxonomyTab, setTaxonomyTab] = useState('university');
-    const [newSubjectInput, setNewSubjectInput] = useState('');
-    const [newNatureLabel, setNewNatureLabel] = useState('');
-    const [newPriorityLabel, setNewPriorityLabel] = useState('');
-    const [newRoutineCatInput, setNewRoutineCatInput] = useState('');
 
     const [todayStr, setTodayStr] = useState(() => formatDisplayDate(new Date()));
 
@@ -536,6 +515,12 @@ export default function Dashboard({
     const quickInputRef = useRef(null);
     const editUniTitleRef = useRef(null);
     const tasksScrollRef = useRef(null);
+
+    const clearDockFilter = useCallback(() => {
+        if (typeof setDockAppliedFilter === 'function') {
+            setDockAppliedFilter(null);
+        }
+    }, [setDockAppliedFilter]);
 
     useEffect(() => {
         const tickDay = () => {
@@ -569,28 +554,18 @@ export default function Dashboard({
     useEffect(() => {
         const handleOutsideOrEscape = (e) => {
             if (e.type === 'keydown' && e.key === 'Escape') {
-                setOpenFilterMenu(null);
-                setOpenQuickMenu(null);
                 setOpenEditPicker(null);
                 setOpenCardMenuId(null);
                 setEditCalendarPos({ dropUp: false, leftOffset: null });
-                setDockDrawerDayIso(null);
                 return;
             }
             if (e.type === 'mousedown') {
-                if (!e.target.closest('.collapsible-filter-wrapper') && !e.target.closest('.uni-quick-chip-wrap')) {
-                    setOpenFilterMenu(null);
-                    setOpenQuickMenu(null);
-                }
                 if (!e.target.closest('.uni-quick-chip-wrap')) {
                     setOpenEditPicker(null);
                     setEditCalendarPos({ dropUp: false, leftOffset: null });
                 }
                 if (!e.target.closest('.task-card-menu-wrap')) {
                     setOpenCardMenuId(null);
-                }
-                if (!e.target.closest('.week-dock-shell')) {
-                    setDockDrawerDayIso(null);
                 }
             }
         };
@@ -634,21 +609,6 @@ export default function Dashboard({
     }, [isDoneBasketOpen]);
 
     useEffect(() => {
-        if (typeof controlledSidebarCollapsed === 'boolean') return;
-
-        const syncFallbackState = () => {
-            setFallbackSidebarCollapsed(readSidebarCollapsedState());
-        };
-
-        window.addEventListener('storage', syncFallbackState);
-        window.addEventListener('focus', syncFallbackState);
-        return () => {
-            window.removeEventListener('storage', syncFallbackState);
-            window.removeEventListener('focus', syncFallbackState);
-        };
-    }, [controlledSidebarCollapsed]);
-
-    useEffect(() => {
         if (!isRoutineCollapsed && routineFocusSignal > 0 && googleTasksRef.current) {
             googleTasksRef.current.focusInput();
         }
@@ -690,18 +650,6 @@ export default function Dashboard({
     useEffect(() => {
         writeStorageJson('focusdesk_routine_categories', routineCategories);
     }, [routineCategories]);
-
-    useEffect(() => {
-        if (filterSubject !== 'All Subjects') {
-            setQuickSubject(filterSubject);
-        }
-    }, [filterSubject]);
-
-    useEffect(() => {
-        if (filterNature !== 'All') {
-            setQuickBadge(filterNature);
-        }
-    }, [filterNature]);
 
     useEffect(() => {
         if (editingUniTaskId !== null && editUniTitleRef.current) {
@@ -758,37 +706,18 @@ export default function Dashboard({
         });
     }, [tasks, uniPriorities, todayStr]);
 
-    const dockWeekDays = useMemo(() => {
-        const todayDay = toStartOfDay(new Date());
-        const days = getWeekDaysList(dockWeekOffset, todayDay);
-        const countByIso = new Map();
-        enrichedTasks.forEach((t) => {
-            if (!t.dueIsoKey) return;
-            countByIso.set(t.dueIsoKey, (countByIso.get(t.dueIsoKey) || 0) + 1);
-        });
-        return days.map((d) => ({
-            ...d,
-            taskCount: countByIso.get(d.isoKey) || 0
-        }));
-    }, [dockWeekOffset, enrichedTasks, todayStr]);
-
-    const activeDrawerDay = useMemo(() => {
-        if (!dockDrawerDayIso) return null;
-        const found = dockWeekDays.find((d) => d.isoKey === dockDrawerDayIso);
-        if (!found) return null;
-        const dayTasks = enrichedTasks.filter((t) => t.dueIsoKey === dockDrawerDayIso);
-        return { ...found, dayTasks };
-    }, [dockDrawerDayIso, dockWeekDays, enrichedTasks]);
-
     const appliedWeekIsoSet = useMemo(() => {
         if (!dockAppliedFilter) return null;
         const todayDay = toStartOfDay(new Date());
-        const weekDays = getWeekDaysList(dockAppliedFilter.weekOffset, todayDay);
+        const weekOffset = typeof dockAppliedFilter.weekOffset === 'number'
+            ? dockAppliedFilter.weekOffset
+            : dockWeekOffset;
+        const weekDays = getWeekDaysList(weekOffset, todayDay);
         if (dockAppliedFilter.dayIso) {
             return new Set([dockAppliedFilter.dayIso]);
         }
         return new Set(weekDays.map((d) => d.isoKey));
-    }, [dockAppliedFilter, todayStr]);
+    }, [dockAppliedFilter, dockWeekOffset, todayStr]);
 
     const { urgentReminderCount, overdueCount } = useMemo(() => {
         let soon = 0;
@@ -981,19 +910,13 @@ export default function Dashboard({
         revealedTaskIds.length,
         dashViewMode,
         isRoutineCollapsed,
-        isSidebarCollapsed,
         isTaxonomyDrawerOpen,
         hasActiveFilters
     ]);
 
-    const computedTaskColumns = useMemo(() => {
-        if (isSidebarCollapsed && isRoutineCollapsed) return 3;
-        return 2;
-    }, [isSidebarCollapsed, isRoutineCollapsed]);
-
     const groupedColumns = useMemo(() => {
-        const colCount = computedTaskColumns === 3 ? 3 : 2;
-        const perColTarget = colCount === 3 ? 2 : 3;
+        const colCount = 3;
+        const perColTarget = 2;
         const buckets = Array.from({ length: colCount }, () => []);
 
         subjectGroups.forEach((group, idx) => {
@@ -1006,7 +929,7 @@ export default function Dashboard({
         });
 
         return buckets;
-    }, [subjectGroups, computedTaskColumns]);
+    }, [subjectGroups]);
 
     const handleResetAllFilters = useCallback(() => {
         setSearchQuery('');
@@ -1015,18 +938,10 @@ export default function Dashboard({
         setFilterPriority('All Priorities');
         setFilterDate('all_dates');
         setSortBy('deadline_asc');
-        setDockAppliedFilter(null);
-        setDockDrawerDayIso(null);
-        setOpenFilterMenu(null);
-    }, []);
+        clearDockFilter();
+    }, [clearDockFilter]);
 
-    const handleApplyDockFilter = useCallback((weekOffset, dayIso = null) => {
-        setDockAppliedFilter({ weekOffset, dayIso });
-        setDockDrawerDayIso(null);
-    }, []);
-
-    const handleQuickCreateUniTask = (e) => {
-        e.preventDefault();
+    const handleQuickCreateUniTask = useCallback(() => {
         if (!quickTitle.trim()) return;
 
         const deadlineFormatted = formatDisplayDate(quickDeadline);
@@ -1047,8 +962,7 @@ export default function Dashboard({
         persistTasks((prev) => [newTask, ...prev]);
         setQuickTitle('');
         setQuickPriorityManual(false);
-        setOpenQuickMenu(null);
-    };
+    }, [quickTitle, quickDeadline, quickPriorityManual, quickPriority, uniPriorities, quickSubject, quickBadge, persistTasks]);
 
     const handleStartUniInlineEdit = useCallback((task) => {
         setOpenCardMenuId(null);
@@ -1122,68 +1036,6 @@ export default function Dashboard({
         persistTasks((prev) => [cloned, ...prev]);
     }, [persistTasks]);
 
-    const handleAddSubject = (e) => {
-        e.preventDefault();
-        const trimmed = newSubjectInput.trim();
-        if (!trimmed || uniSubjects.includes(trimmed)) return;
-        setUniSubjects((prev) => [...prev, trimmed]);
-        setQuickSubject(trimmed);
-        setNewSubjectInput('');
-    };
-
-    const handleRemoveSubject = (subToRemove) => {
-        if (uniSubjects.length <= 1) return;
-        setUniSubjects((prev) => prev.filter((s) => s !== subToRemove));
-    };
-
-    const handleAddNature = (e) => {
-        e.preventDefault();
-        const trimmedLabel = newNatureLabel.trim();
-        if (!trimmedLabel) return;
-        const slug = trimmedLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        if (!slug || uniNatures.some((n) => n.value === slug)) return;
-
-        setUniNatures((prev) => [...prev, { label: trimmedLabel, value: slug, iconName: 'custom' }]);
-        setQuickBadge(slug);
-        setNewNatureLabel('');
-    };
-
-    const handleRemoveNature = (valueToRemove) => {
-        if (uniNatures.length <= 1) return;
-        setUniNatures((prev) => prev.filter((n) => n.value !== valueToRemove));
-    };
-
-    const handleAddPriority = (e) => {
-        e.preventDefault();
-        const trimmedLabel = newPriorityLabel.trim();
-        if (!trimmedLabel) return;
-        const slug = trimmedLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        if (!slug || uniPriorities.some((p) => p.value === slug)) return;
-
-        setUniPriorities((prev) => [...prev, { label: trimmedLabel, value: slug }]);
-        setQuickPriority(slug);
-        setQuickPriorityManual(true);
-        setNewPriorityLabel('');
-    };
-
-    const handleRemovePriority = (valueToRemove) => {
-        if (uniPriorities.length <= 1) return;
-        setUniPriorities((prev) => prev.filter((p) => p.value !== valueToRemove));
-    };
-
-    const handleAddRoutineCategory = (e) => {
-        e.preventDefault();
-        const trimmed = newRoutineCatInput.trim();
-        if (!trimmed || routineCategories.includes(trimmed)) return;
-        setRoutineCategories((prev) => [...prev, trimmed]);
-        setNewRoutineCatInput('');
-    };
-
-    const handleRemoveRoutineCategory = (catToRemove) => {
-        if (routineCategories.length <= 1) return;
-        setRoutineCategories((prev) => prev.filter((c) => c !== catToRemove));
-    };
-
     const handleDeleteTask = useCallback((id) => {
         setOpenCardMenuId(null);
         const taskToDelete = tasks.find((task) => task.id === id);
@@ -1253,41 +1105,7 @@ export default function Dashboard({
         });
     };
 
-    const activeNatureFilterObj = useMemo(() => {
-        if (filterNature === 'All') return { label: 'All Types', iconName: null };
-        return natureMap.get(filterNature) || { label: capitalize(filterNature), iconName: null };
-    }, [filterNature, natureMap]);
-
-    const activePriorityFilterObj = useMemo(() => {
-        if (filterPriority === 'All Priorities') return { label: 'All Priorities', value: 'all' };
-        return priorityMap.get(filterPriority) || { label: capitalize(filterPriority), value: filterPriority };
-    }, [filterPriority, priorityMap]);
-
-    const activeDateFilterObj = useMemo(() => {
-        return DEADLINE_FILTER_OPTIONS.find((o) => o.value === filterDate) || DEADLINE_FILTER_OPTIONS[0];
-    }, [filterDate]);
-
-    const activeSortObj = useMemo(() => {
-        return SORT_OPTIONS.find((o) => o.value === sortBy) || SORT_OPTIONS[0];
-    }, [sortBy]);
-
-    const activeQuickNatureLabel =
-        natureMap.get(quickBadge)?.label || capitalize(quickBadge);
-
-    const activeQuickPriorityObj =
-        priorityMap.get(quickPriority) || {
-            label: capitalize(quickPriority || 'medium'),
-            value: quickPriority || 'medium'
-        };
-
     const isGroupedView = dashViewMode === 'subject_grouped';
-
-    const dockRangeLabel = useMemo(() => {
-        if (dockWeekDays.length === 0) return '';
-        const first = dockWeekDays[0];
-        const last = dockWeekDays[dockWeekDays.length - 1];
-        return `${first.monthShort} ${first.dayNum} – ${last.monthShort} ${last.dayNum}`;
-    }, [dockWeekDays]);
 
     const appliedFilterLabel = useMemo(() => {
         if (!dockAppliedFilter) return null;
@@ -1302,9 +1120,7 @@ export default function Dashboard({
 
     return (
         <div className={`dashboard-container animate-fade has-bottom-dock ${isDoneBasketOpen ? 'is-basket-dimmed' : ''}`}>
-            <div
-                className={`dashboard-split-30-right ${isRoutineCollapsed ? 'is-routine-collapsed' : ''}`}
-            >
+            <div className={`dashboard-split-30-right ${isRoutineCollapsed ? 'is-routine-collapsed' : ''}`}>
                 <section className="card tasks-overview-card">
                     <div className="card-header">
                         <h2>
@@ -1319,7 +1135,7 @@ export default function Dashboard({
                                     className={`dash-focus-seg-btn ${filterDate === 'all_dates' && !dockAppliedFilter ? 'active' : ''}`}
                                     onClick={() => {
                                         setFilterDate('all_dates');
-                                        setDockAppliedFilter(null);
+                                        clearDockFilter();
                                     }}
                                 >
                                     <span>All Tasks ({tasks.length})</span>
@@ -1344,24 +1160,17 @@ export default function Dashboard({
                                 </button>
                             </div>
 
-                            <button
-                                type="button"
-                                className={`taxonomy-tab-btn ${isTaxonomyDrawerOpen ? 'active' : ''}`}
-                                onClick={() => setIsTaxonomyDrawerOpen((prev) => !prev)}
-                            >
-                                <SlidersHorizontal size={12} />
-                                <span>{isTaxonomyDrawerOpen ? 'Close Subjects & Tags' : 'Subjects & Tags'}</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                className="routine-toggle-btn"
-                                onClick={() => setIsRoutineCollapsed((prev) => !prev)}
-                                aria-expanded={!isRoutineCollapsed}
-                            >
-                                {isRoutineCollapsed ? <PanelRightOpen size={13} /> : <PanelRightClose size={13} />}
-                                <span>{isRoutineCollapsed ? 'Show Daily Routine' : 'Hide Daily Routine'}</span>
-                            </button>
+                            {isRoutineCollapsed && (
+                                <button
+                                    type="button"
+                                    className="routine-toggle-btn expand-daily-task-btn"
+                                    onClick={() => setIsRoutineCollapsed(false)}
+                                    aria-expanded="false"
+                                >
+                                    <PanelRightOpen size={13} />
+                                    <span>Expand Daily Task</span>
+                                </button>
+                            )}
                         </div>
                     </div>
 
@@ -1373,7 +1182,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 className="dock-clear-filter-link"
-                                onClick={() => setDockAppliedFilter(null)}
+                                onClick={clearDockFilter}
                             >
                                 <X size={12} />
                                 <span>Clear Dock Filter</span>
@@ -1382,551 +1191,64 @@ export default function Dashboard({
                     )}
 
                     {isTaxonomyDrawerOpen && (
-                        <div className="taxonomy-manager-drawer">
-                            <div className="taxonomy-drawer-top">
-                                <div className="taxonomy-subtabs">
-                                    <button
-                                        type="button"
-                                        className={`taxonomy-subtab ${taxonomyTab === 'university' ? 'active' : ''}`}
-                                        onClick={() => setTaxonomyTab('university')}
-                                    >
-                                        Subjects, Types &amp; Priorities
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`taxonomy-subtab ${taxonomyTab === 'routine' ? 'active' : ''}`}
-                                        onClick={() => setTaxonomyTab('routine')}
-                                    >
-                                        Routine Categories
-                                    </button>
-                                </div>
-                                <button
-                                    type="button"
-                                    className="taxonomy-close-btn"
-                                    onClick={() => setIsTaxonomyDrawerOpen(false)}
-                                    aria-label="Close subjects and tags editor"
-                                >
-                                    <X size={13} />
-                                </button>
-                            </div>
-
-                            {taxonomyTab === 'university' ? (
-                                <div className="taxonomy-grid-3col">
-                                    <div className="taxonomy-section">
-                                        <div className="taxonomy-section-title">Subjects</div>
-                                        <form onSubmit={handleAddSubject} className="taxonomy-add-form">
-                                            <input
-                                                type="text"
-                                                placeholder="New subject name..."
-                                                value={newSubjectInput}
-                                                onChange={(e) => setNewSubjectInput(e.target.value)}
-                                                className="taxonomy-input"
-                                            />
-                                            <button type="submit" className="taxonomy-add-btn">
-                                                <Plus size={12} /> Add Subject
-                                            </button>
-                                        </form>
-                                        <div className="taxonomy-chip-list">
-                                            {uniSubjects.map((sub) => (
-                                                <span key={sub} className="taxonomy-chip">
-                                                    <span>{sub}</span>
-                                                    {uniSubjects.length > 1 && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveSubject(sub)}
-                                                            className="taxonomy-chip-remove"
-                                                            aria-label={`Remove ${sub}`}
-                                                        >
-                                                            <X size={10} />
-                                                        </button>
-                                                    )}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div className="taxonomy-section">
-                                        <div className="taxonomy-section-title">Task Types</div>
-                                        <form onSubmit={handleAddNature} className="taxonomy-add-form">
-                                            <input
-                                                type="text"
-                                                placeholder="New task type..."
-                                                value={newNatureLabel}
-                                                onChange={(e) => setNewNatureLabel(e.target.value)}
-                                                className="taxonomy-input"
-                                            />
-                                            <button type="submit" className="taxonomy-add-btn">
-                                                <Plus size={12} /> Add Type
-                                            </button>
-                                        </form>
-                                        <div className="taxonomy-chip-list">
-                                            {uniNatures.map((nat) => (
-                                                <span key={nat.value} className="taxonomy-chip">
-                                                    <span>{nat.label}</span>
-                                                    {uniNatures.length > 1 && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveNature(nat.value)}
-                                                            className="taxonomy-chip-remove"
-                                                            aria-label={`Remove ${nat.label}`}
-                                                        >
-                                                            <X size={10} />
-                                                        </button>
-                                                    )}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div className="taxonomy-section">
-                                        <div className="taxonomy-section-title">Priorities</div>
-                                        <form onSubmit={handleAddPriority} className="taxonomy-add-form">
-                                            <input
-                                                type="text"
-                                                placeholder="New priority level..."
-                                                value={newPriorityLabel}
-                                                onChange={(e) => setNewPriorityLabel(e.target.value)}
-                                                className="taxonomy-input"
-                                            />
-                                            <button type="submit" className="taxonomy-add-btn">
-                                                <Plus size={12} /> Add Priority
-                                            </button>
-                                        </form>
-                                        <div className="taxonomy-chip-list">
-                                            {uniPriorities.map((prio) => (
-                                                <span key={prio.value} className="taxonomy-chip">
-                                                    <span>{prio.label}</span>
-                                                    {uniPriorities.length > 1 && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemovePriority(prio.value)}
-                                                            className="taxonomy-chip-remove"
-                                                            aria-label={`Remove ${prio.label}`}
-                                                        >
-                                                            <X size={10} />
-                                                        </button>
-                                                    )}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="taxonomy-section">
-                                    <div className="taxonomy-section-title">Routine Categories</div>
-                                    <form onSubmit={handleAddRoutineCategory} className="taxonomy-add-form">
-                                        <input
-                                            type="text"
-                                            placeholder="New routine category..."
-                                            value={newRoutineCatInput}
-                                            onChange={(e) => setNewRoutineCatInput(e.target.value)}
-                                            className="taxonomy-input"
-                                        />
-                                        <button type="submit" className="taxonomy-add-btn">
-                                            <Plus size={12} /> Add Category
-                                        </button>
-                                    </form>
-                                    <div className="taxonomy-chip-list">
-                                        {routineCategories.map((cat) => (
-                                            <span key={cat} className="taxonomy-chip">
-                                                <span>{cat}</span>
-                                                {routineCategories.length > 1 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleRemoveRoutineCategory(cat)}
-                                                        className="taxonomy-chip-remove"
-                                                        aria-label={`Remove ${cat}`}
-                                                    >
-                                                        <X size={10} />
-                                                    </button>
-                                                )}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        <TaxonomyManagerDrawer
+                            uniSubjects={uniSubjects}
+                            setUniSubjects={setUniSubjects}
+                            uniNatures={uniNatures}
+                            setUniNatures={setUniNatures}
+                            uniPriorities={uniPriorities}
+                            setUniPriorities={setUniPriorities}
+                            routineCategories={routineCategories}
+                            setRoutineCategories={setRoutineCategories}
+                            onClose={() => setIsTaxonomyDrawerOpen(false)}
+                        />
                     )}
 
-                    <form onSubmit={handleQuickCreateUniTask} className="uni-quick-create-form">
-                        <div className="uni-quick-input-shell">
-                            <div className="uni-quick-chip-wrap">
-                                <button
-                                    type="button"
-                                    className={`uni-quick-chip subject-chip ${openQuickMenu === 'subject' ? 'is-open' : ''}`}
-                                    onClick={() => setOpenQuickMenu((p) => (p === 'subject' ? null : 'subject'))}
-                                >
-                                    <span
-                                        className="cal-task-dot"
-                                        style={{ backgroundColor: subjectColorMap.get(quickSubject) || getSubjectColor(quickSubject, uniSubjects) }}
-                                    />
-                                    <BookOpen size={12} />
-                                    <span>Subject: {shortSubjectLabel(quickSubject)}</span>
-                                    <ChevronDown size={11} />
-                                </button>
+                    <QuickTaskCreateBar
+                        quickTitle={quickTitle}
+                        setQuickTitle={setQuickTitle}
+                        quickSubject={quickSubject}
+                        setQuickSubject={setQuickSubject}
+                        quickBadge={quickBadge}
+                        setQuickBadge={setQuickBadge}
+                        quickDeadline={quickDeadline}
+                        setQuickDeadline={setQuickDeadline}
+                        quickPriority={quickPriority}
+                        setQuickPriority={setQuickPriority}
+                        quickPriorityManual={quickPriorityManual}
+                        setQuickPriorityManual={setQuickPriorityManual}
+                        uniSubjects={uniSubjects}
+                        uniNatures={uniNatures}
+                        uniPriorities={uniPriorities}
+                        subjectColorMap={subjectColorMap}
+                        shortSubjectLabel={shortSubjectLabel}
+                        computeDynamicPriority={computeDynamicPriority}
+                        onCreateTask={handleQuickCreateUniTask}
+                    />
 
-                                {openQuickMenu === 'subject' && (
-                                    <div className="uni-quick-popover">
-                                        <div className="uni-quick-popover-title">Pick Subject</div>
-                                        {uniSubjects.map((sub) => (
-                                            <button
-                                                key={sub}
-                                                type="button"
-                                                className={`uni-quick-popover-item ${quickSubject === sub ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    setQuickSubject(sub);
-                                                    setOpenQuickMenu(null);
-                                                    quickInputRef.current?.focus();
-                                                }}
-                                            >
-                                                <span
-                                                    className="cal-task-dot"
-                                                    style={{ backgroundColor: subjectColorMap.get(sub) || getSubjectColor(sub, uniSubjects) }}
-                                                />
-                                                <span>{sub}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <input
-                                ref={quickInputRef}
-                                type="text"
-                                className="uni-quick-input"
-                                placeholder="Type a university task and press Enter..."
-                                value={quickTitle}
-                                onChange={(e) => setQuickTitle(e.target.value)}
-                            />
-
-                            <div className="uni-quick-chip-wrap">
-                                <button
-                                    type="button"
-                                    className={`uni-quick-chip date-chip ${openQuickMenu === 'date' ? 'is-open' : ''}`}
-                                    onClick={() => setOpenQuickMenu((p) => (p === 'date' ? null : 'date'))}
-                                >
-                                    <Calendar size={11} />
-                                    <span>Due: {quickDeadline}</span>
-                                    <ChevronDown size={10} />
-                                </button>
-
-                                {openQuickMenu === 'date' && (
-                                    <MiniCalendarPicker
-                                        selectedDateStr={quickDeadline}
-                                        onSelectDate={(formattedDate) => {
-                                            setQuickDeadline(formattedDate);
-                                            quickInputRef.current?.focus();
-                                        }}
-                                        onClose={() => setOpenQuickMenu(null)}
-                                    />
-                                )}
-                            </div>
-
-                            <div className="uni-quick-chip-wrap">
-                                <button
-                                    type="button"
-                                    className={`uni-quick-chip ${getQuietPriorityTone(activeQuickPriorityObj.value)} ${openQuickMenu === 'priority' ? 'is-open' : ''}`}
-                                    onClick={() => setOpenQuickMenu((p) => (p === 'priority' ? null : 'priority'))}
-                                >
-                                    <Flag size={11} />
-                                    <span>Priority: {activeQuickPriorityObj.label}</span>
-                                    <ChevronDown size={11} />
-                                </button>
-
-                                {openQuickMenu === 'priority' && (
-                                    <div className="uni-quick-popover right-aligned">
-                                        <div className="uni-quick-popover-title">Set Priority</div>
-                                        <button
-                                            type="button"
-                                            className={`uni-quick-popover-item ${!quickPriorityManual ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setQuickPriorityManual(false);
-                                                setQuickPriority(computeDynamicPriority({ date: quickDeadline }, uniPriorities));
-                                                setOpenQuickMenu(null);
-                                                quickInputRef.current?.focus();
-                                            }}
-                                        >
-                                            <span>Auto from Due Date</span>
-                                        </button>
-                                        {uniPriorities.map((opt) => (
-                                            <button
-                                                key={opt.value}
-                                                type="button"
-                                                className={`uni-quick-popover-item ${quickPriorityManual && quickPriority === opt.value ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    setQuickPriority(opt.value);
-                                                    setQuickPriorityManual(true);
-                                                    setOpenQuickMenu(null);
-                                                    quickInputRef.current?.focus();
-                                                }}
-                                            >
-                                                <span>{opt.label}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="uni-quick-chip-wrap">
-                                <button
-                                    type="button"
-                                    className={`uni-quick-chip ${openQuickMenu === 'nature' ? 'is-open' : ''}`}
-                                    onClick={() => setOpenQuickMenu((p) => (p === 'nature' ? null : 'nature'))}
-                                >
-                                    <Tag size={11} />
-                                    <span>Type: {activeQuickNatureLabel}</span>
-                                    <ChevronDown size={11} />
-                                </button>
-
-                                {openQuickMenu === 'nature' && (
-                                    <div className="uni-quick-popover right-aligned">
-                                        <div className="uni-quick-popover-title">Pick Task Type</div>
-                                        {uniNatures.map((opt) => {
-                                            const IconComp = getNatureIcon(opt.iconName);
-                                            return (
-                                                <button
-                                                    key={opt.value}
-                                                    type="button"
-                                                    className={`uni-quick-popover-item ${quickBadge === opt.value ? 'active' : ''}`}
-                                                    onClick={() => {
-                                                        setQuickBadge(opt.value);
-                                                        setOpenQuickMenu(null);
-                                                        quickInputRef.current?.focus();
-                                                    }}
-                                                >
-                                                    <IconComp size={12} />
-                                                    <span>{opt.label}</span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-
-                            {quickTitle.trim() && (
-                                <button type="submit" className="uni-quick-submit-btn">
-                                    <Plus size={14} />
-                                    <span>Create Task</span>
-                                </button>
-                            )}
-                        </div>
-                    </form>
-
-                    <div className="uni-filter-row">
-                        <div className="dash-focus-search-box">
-                            <Search size={13} className="dash-focus-search-icon" />
-                            <input
-                                type="text"
-                                className="dash-focus-search-input"
-                                placeholder="Search task title or subject..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                aria-label="Search tasks"
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    className="dash-focus-search-clear"
-                                    onClick={() => setSearchQuery('')}
-                                    aria-label="Clear search query"
-                                >
-                                    <X size={12} />
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="collapsible-filter-wrapper">
-                            <button
-                                type="button"
-                                className={`collapsible-filter-trigger ${filterSubject !== 'All Subjects' ? 'has-selection' : ''}`}
-                                onClick={() => setOpenFilterMenu((p) => (p === 'subject' ? null : 'subject'))}
-                                aria-expanded={openFilterMenu === 'subject'}
-                            >
-                                <BookOpen size={12} />
-                                <span>{filterSubject === 'All Subjects' ? 'All Subjects' : shortSubjectLabel(filterSubject)}</span>
-                                <ChevronDown size={12} />
-                            </button>
-                            {openFilterMenu === 'subject' && (
-                                <div className="filter-dropdown-menu">
-                                    {['All Subjects', ...uniSubjects].map((sub) => (
-                                        <button
-                                            key={sub}
-                                            type="button"
-                                            className={`filter-dropdown-pill ${filterSubject === sub ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setFilterSubject(sub);
-                                                setOpenFilterMenu(null);
-                                            }}
-                                        >
-                                            {sub !== 'All Subjects' && (
-                                                <span
-                                                    className="cal-task-dot"
-                                                    style={{ backgroundColor: subjectColorMap.get(sub) || getSubjectColor(sub, uniSubjects) }}
-                                                />
-                                            )}
-                                            <span>{sub}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="collapsible-filter-wrapper">
-                            <button
-                                type="button"
-                                className={`collapsible-filter-trigger ${filterNature !== 'All' ? 'has-selection' : ''}`}
-                                onClick={() => setOpenFilterMenu((p) => (p === 'nature' ? null : 'nature'))}
-                                aria-expanded={openFilterMenu === 'nature'}
-                            >
-                                <Tag size={12} />
-                                <span>{activeNatureFilterObj.label}</span>
-                                <ChevronDown size={12} />
-                            </button>
-                            {openFilterMenu === 'nature' && (
-                                <div className="filter-dropdown-menu">
-                                    <button
-                                        type="button"
-                                        className={`filter-dropdown-pill ${filterNature === 'All' ? 'active' : ''}`}
-                                        onClick={() => {
-                                            setFilterNature('All');
-                                            setOpenFilterMenu(null);
-                                        }}
-                                    >
-                                        <ListTodo size={12} />
-                                        <span>All Types</span>
-                                    </button>
-                                    {uniNatures.map((option) => {
-                                        const IconComp = getNatureIcon(option.iconName);
-                                        return (
-                                            <button
-                                                key={option.value}
-                                                type="button"
-                                                className={`filter-dropdown-pill ${filterNature === option.value ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    setFilterNature(option.value);
-                                                    setOpenFilterMenu(null);
-                                                }}
-                                            >
-                                                <IconComp size={12} />
-                                                <span>{option.label}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="collapsible-filter-wrapper">
-                            <button
-                                type="button"
-                                className={`collapsible-filter-trigger ${filterPriority !== 'All Priorities' ? 'has-selection' : ''}`}
-                                onClick={() => setOpenFilterMenu((p) => (p === 'priority' ? null : 'priority'))}
-                                aria-expanded={openFilterMenu === 'priority'}
-                            >
-                                <Flag size={12} />
-                                <span>{activePriorityFilterObj.label}</span>
-                                <ChevronDown size={12} />
-                            </button>
-                            {openFilterMenu === 'priority' && (
-                                <div className="filter-dropdown-menu">
-                                    <button
-                                        type="button"
-                                        className={`filter-dropdown-pill ${filterPriority === 'All Priorities' ? 'active' : ''}`}
-                                        onClick={() => {
-                                            setFilterPriority('All Priorities');
-                                            setOpenFilterMenu(null);
-                                        }}
-                                    >
-                                        <span>All Priorities</span>
-                                    </button>
-                                    {uniPriorities.map((prio) => (
-                                        <button
-                                            key={prio.value}
-                                            type="button"
-                                            className={`filter-dropdown-pill ${filterPriority === prio.value ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setFilterPriority(prio.value);
-                                                setOpenFilterMenu(null);
-                                            }}
-                                        >
-                                            <span>{prio.label}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="collapsible-filter-wrapper">
-                            <button
-                                type="button"
-                                className={`collapsible-filter-trigger ${filterDate !== 'all_dates' ? 'has-selection' : ''}`}
-                                onClick={() => setOpenFilterMenu((p) => (p === 'date' ? null : 'date'))}
-                                aria-expanded={openFilterMenu === 'date'}
-                            >
-                                <Calendar size={12} />
-                                <span>{activeDateFilterObj.label}</span>
-                                <ChevronDown size={12} />
-                            </button>
-                            {openFilterMenu === 'date' && (
-                                <div className="filter-dropdown-menu">
-                                    {DEADLINE_FILTER_OPTIONS.map((opt) => (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            className={`filter-dropdown-pill ${filterDate === opt.value ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setFilterDate(opt.value);
-                                                setOpenFilterMenu(null);
-                                            }}
-                                        >
-                                            <span>{opt.label}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="collapsible-filter-wrapper">
-                            <button
-                                type="button"
-                                className={`collapsible-filter-trigger ${sortBy !== 'deadline_asc' ? 'has-selection' : ''}`}
-                                onClick={() => setOpenFilterMenu((p) => (p === 'sort' ? null : 'sort'))}
-                                aria-expanded={openFilterMenu === 'sort'}
-                            >
-                                <ArrowUpDown size={12} />
-                                <span>{activeSortObj.label}</span>
-                                <ChevronDown size={12} />
-                            </button>
-                            {openFilterMenu === 'sort' && (
-                                <div className="filter-dropdown-menu">
-                                    {SORT_OPTIONS.map((opt) => (
-                                        <button
-                                            key={opt.value}
-                                            type="button"
-                                            className={`filter-dropdown-pill ${sortBy === opt.value ? 'active' : ''}`}
-                                            onClick={() => {
-                                                setSortBy(opt.value);
-                                                setOpenFilterMenu(null);
-                                            }}
-                                        >
-                                            <span>{opt.label}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {(hasActiveFilters || sortBy !== 'deadline_asc') && (
-                            <button
-                                type="button"
-                                className="collapsible-filter-trigger clear-filters-btn"
-                                onClick={handleResetAllFilters}
-                            >
-                                <RotateCcw size={12} />
-                                <span>Reset Filters</span>
-                            </button>
-                        )}
-                    </div>
+                    <TaskFilterBar
+                        searchQuery={searchQuery}
+                        setSearchQuery={setSearchQuery}
+                        filterSubject={filterSubject}
+                        setFilterSubject={setFilterSubject}
+                        filterNature={filterNature}
+                        setFilterNature={setFilterNature}
+                        filterPriority={filterPriority}
+                        setFilterPriority={setFilterPriority}
+                        filterDate={filterDate}
+                        setFilterDate={setFilterDate}
+                        sortBy={sortBy}
+                        setSortBy={setSortBy}
+                        uniSubjects={uniSubjects}
+                        uniNatures={uniNatures}
+                        uniPriorities={uniPriorities}
+                        dateOptions={DEADLINE_FILTER_OPTIONS}
+                        sortOptions={SORT_OPTIONS}
+                        subjectColorMap={subjectColorMap}
+                        shortSubjectLabel={shortSubjectLabel}
+                        hasActiveFilters={hasActiveFilters}
+                        onResetFilters={handleResetAllFilters}
+                    />
 
                     <div
                         ref={tasksScrollRef}
@@ -1948,7 +1270,7 @@ export default function Dashboard({
                                     </button>
                                 </div>
                             ) : (
-                                <div className={`subject-parent-grid cols-${computedTaskColumns}`}>
+                                <div className="subject-parent-grid cols-3">
                                     {groupedColumns.map((colGroups, colIdx) => (
                                         <div key={`subj-col-${colIdx}`} className="subject-column-stack">
                                             {colGroups.map((group) => {
@@ -2377,7 +1699,7 @@ export default function Dashboard({
                                 )}
                             </div>
                         ) : (
-                            <div className={`tasks-grid-wrapped cols-${computedTaskColumns}`}>
+                            <div className="tasks-grid-wrapped cols-3">
                                 {filteredAndSortedTasks.map((task) => {
                                     const matchedNature = natureMap.get(task.badge);
                                     const displayBadgeLabel = matchedNature ? matchedNature.label : capitalize(task.badge);
@@ -2748,139 +2070,17 @@ export default function Dashboard({
                     aria-hidden={isRoutineCollapsed}
                 >
                     <div className="daily-routine-panel-inner">
-                        <GoogleTasksManager
-                            ref={googleTasksRef}
-                            routineTasks={routineTasks}
-                            setRoutineTasks={setRoutineTasks}
-                            triggerDeleteConfirmation={triggerDeleteConfirmation}
-                        />
+                        <div className="routine-manager-scroll-wrap">
+                            <GoogleTasksManager
+                                ref={googleTasksRef}
+                                routineTasks={routineTasks}
+                                setRoutineTasks={setRoutineTasks}
+                                triggerDeleteConfirmation={triggerDeleteConfirmation}
+                                onHideRoutine={() => setIsRoutineCollapsed(true)}
+                            />
+                        </div>
                     </div>
                 </aside>
-            </div>
-
-            {/* Bottom-Fixed Apple-Style Horizontally Scrollable 7-Day Dock + Soft Drawer */}
-            <div className="week-dock-shell" aria-label="7-day week dock">
-                {activeDrawerDay && (
-                    <div className="week-dock-soft-drawer animate-soft-reveal" role="dialog" aria-label={`Tasks for ${activeDrawerDay.formattedDate}`}>
-                        <div className="week-dock-drawer-header">
-                            <div>
-                                <div className="week-dock-drawer-title">
-                                    {activeDrawerDay.weekdayShort}, {activeDrawerDay.formattedDate}
-                                </div>
-                                <div className="week-dock-drawer-sub">
-                                    {activeDrawerDay.dayTasks.length} {activeDrawerDay.dayTasks.length === 1 ? 'task' : 'tasks'} scheduled
-                                </div>
-                            </div>
-
-                            <div className="week-dock-drawer-actions">
-                                <button
-                                    type="button"
-                                    className="week-dock-apply-btn"
-                                    onClick={() => handleApplyDockFilter(dockWeekOffset, activeDrawerDay.isoKey)}
-                                >
-                                    <span>Filter Day on Board</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="week-dock-drawer-close"
-                                    onClick={() => setDockDrawerDayIso(null)}
-                                    aria-label="Close day drawer"
-                                >
-                                    <X size={13} />
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="week-dock-drawer-list">
-                            {activeDrawerDay.dayTasks.length === 0 ? (
-                                <div className="week-dock-drawer-empty">No university tasks due on this day.</div>
-                            ) : (
-                                activeDrawerDay.dayTasks.map((dt) => (
-                                    <div key={dt.id} className="week-dock-drawer-item">
-                                        <span
-                                            className="cal-task-dot"
-                                            style={{ backgroundColor: subjectColorMap.get(dt.subject) || getSubjectColor(dt.subject, uniSubjects) }}
-                                        />
-                                        <span className="week-dock-drawer-subj">{shortSubjectLabel(dt.subject)}</span>
-                                        <span className="week-dock-drawer-item-title">{dt.title}</span>
-                                        <button
-                                            type="button"
-                                            className="week-dock-drawer-done-btn"
-                                            onClick={(e) => onMarkDone(dt, e)}
-                                            aria-label={`Mark ${dt.title} completed`}
-                                        >
-                                            <Check size={12} />
-                                        </button>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </div>
-                )}
-
-                <div className="apple-week-dock">
-                    <div className="apple-week-switcher" role="group" aria-label="Week window">
-                        <button
-                            type="button"
-                            className={`apple-week-switch-btn ${dockWeekOffset === 0 ? 'active' : ''}`}
-                            onClick={() => {
-                                setDockWeekOffset(0);
-                                setDockDrawerDayIso(null);
-                            }}
-                        >
-                            <span>This Week</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`apple-week-switch-btn ${dockWeekOffset === 1 ? 'active' : ''}`}
-                            onClick={() => {
-                                setDockWeekOffset(1);
-                                setDockDrawerDayIso(null);
-                            }}
-                        >
-                            <span>Next Week</span>
-                        </button>
-                    </div>
-
-                    <span className="apple-dock-range">{dockRangeLabel}</span>
-
-                    <div className="apple-dock-days-scroll">
-                        <div key={`dock-week-${dockWeekOffset}`} className="apple-dock-days-track animate-soft-reveal">
-                            {dockWeekDays.map((day) => {
-                                const isDrawerOpenForDay = dockDrawerDayIso === day.isoKey;
-                                const isAppliedDay =
-                                    dockAppliedFilter &&
-                                    dockAppliedFilter.weekOffset === dockWeekOffset &&
-                                    dockAppliedFilter.dayIso === day.isoKey;
-
-                                return (
-                                    <button
-                                        key={day.isoKey}
-                                        type="button"
-                                        className={`apple-dock-day-item ${day.isToday ? 'is-today' : ''} ${isDrawerOpenForDay ? 'is-drawer-open' : ''} ${isAppliedDay ? 'is-applied' : ''}`}
-                                        onClick={() =>
-                                            setDockDrawerDayIso((prev) => (prev === day.isoKey ? null : day.isoKey))
-                                        }
-                                    >
-                                        <span className="apple-dock-weekday">{day.weekdayShort}</span>
-                                        <span className="apple-dock-daynum">{day.dayNum}</span>
-                                        {day.taskCount > 0 && (
-                                            <span className="apple-dock-count">{day.taskCount}</span>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        className={`apple-dock-filter-btn ${dockAppliedFilter && dockAppliedFilter.weekOffset === dockWeekOffset && !dockAppliedFilter.dayIso ? 'is-active' : ''}`}
-                        onClick={() => handleApplyDockFilter(dockWeekOffset, null)}
-                    >
-                        <span>{dockWeekOffset === 1 ? 'Filter Next Week' : 'Filter This Week'}</span>
-                    </button>
-                </div>
             </div>
         </div>
     );

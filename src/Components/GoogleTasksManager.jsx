@@ -30,7 +30,12 @@ const readRoutineCategories = () => {
     }
 };
 
-const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerDeleteConfirmation }, ref) => {
+const GoogleTasksManager = forwardRef(({
+    routineTasks,
+    setRoutineTasks,
+    triggerDeleteConfirmation,
+    onHideRoutine
+}, ref) => {
     const [newTaskText, setNewTaskText] = useState('');
     const [selectedDate] = useState(() =>
         new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -190,21 +195,33 @@ const GoogleTasksManager = forwardRef(({ routineTasks, setRoutineTasks, triggerD
                     <ListTodo size={13} />
                     <h3>Daily Tasks</h3>
                 </div>
-                <div className="gtasks-tabs">
-                    <button
-                        type="button"
-                        className={`gtasks-tab ${viewMode === 'all' ? 'active' : ''}`}
-                        onClick={() => setViewMode('all')}
-                    >
-                        Active ({activeTasks.length})
-                    </button>
-                    <button
-                        type="button"
-                        className={`gtasks-tab ${viewMode === 'completed' ? 'active' : ''}`}
-                        onClick={() => setViewMode('completed')}
-                    >
-                        Done ({completedTasks.length})
-                    </button>
+                <div className="gtasks-header-right">
+                    <div className="gtasks-tabs">
+                        <button
+                            type="button"
+                            className={`gtasks-tab ${viewMode === 'all' ? 'active' : ''}`}
+                            onClick={() => setViewMode('all')}
+                        >
+                            Active ({activeTasks.length})
+                        </button>
+                        <button
+                            type="button"
+                            className={`gtasks-tab ${viewMode === 'completed' ? 'active' : ''}`}
+                            onClick={() => setViewMode('completed')}
+                        >
+                            Done ({completedTasks.length})
+                        </button>
+                    </div>
+                    {onHideRoutine && (
+                        <button
+                            type="button"
+                            className="routine-toggle-btn hide-routine-btn"
+                            onClick={onHideRoutine}
+                            title="Hide Routine (Alt+D)"
+                        >
+                            <span>Hide</span>
+                        </button>
+                    )}
                 </div>
             </div>
 

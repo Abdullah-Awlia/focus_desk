@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Bell, Moon, CheckSquare, Calendar, X, Clock } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Bell, Moon, CheckSquare, GraduationCap, X } from 'lucide-react';
 import Navbar from './Components/Navbar';
 import Dashboard from './Components/Dashboard';
 import Timetable from './Components/Timetable';
@@ -8,6 +8,7 @@ import CourseOutlineView from './Components/CourseOutlineView';
 import DoneBasketDrawer from './Components/DoneBasketDrawer';
 import DeleteConfirmModal from './Components/DeleteConfirmModal';
 import LandingPage from './Components/LandingPage';
+import WeeklyScheduleDock from './Components/WeeklyScheduleDock';
 import { coursesData } from './data/academicData';
 import SettingsPage, {
     DEFAULT_PROFILE,
@@ -27,15 +28,127 @@ export const PLUS_JAKARTA_STACK = "'Plus Jakarta Sans', -apple-system, BlinkMacS
 export const FIRA_CODE_STACK = "'Fira Code', ui-monospace, SFMono-Regular, monospace";
 const COLOR_SCHEMA_VERSION = 'v2_charcoal';
 
-const DEFAULT_NAMAZ_TIMES = {
-    Fajr: '05:35',
-    Dhuhr: '12:15',
-    Asr: '15:45',
-    Maghrib: '17:15',
-    Isha: '18:45'
+export const DEFAULT_NAMAZ_TIMES = {
+    Fajr: '05:40',
+    Dhuhr: '12:12',
+    Asr: '15:41',
+    Maghrib: '17:18',
+    Isha: '18:43'
 };
 
 const PRAYER_ORDER = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+const NATURE_LABELS = {
+    assignment: 'assignment',
+    quiz: 'quiz',
+    revise: 'revision',
+    exam: 'exam',
+    presentation: 'presentation',
+    project: 'project',
+    lab: 'lab',
+    seminar: 'seminar',
+    workshop: 'workshop',
+    reading: 'reading',
+    research: 'research',
+    practical: 'practical'
+};
+
+const NATURE_PLURALS = {
+    quiz: 'quizzes',
+    revision: 'revisions',
+    research: 'research tasks'
+};
+
+const SUBJECT_COLOR_PALETTE = [
+    '#2563eb',
+    '#0d9488',
+    '#7c3aed',
+    '#d97706',
+    '#059669',
+    '#db2777',
+    '#4f46e5',
+    '#ea580c',
+    '#0284c7',
+    '#65a30d'
+];
+
+const getSubjectAccent = (subj) => {
+    let hash = 0;
+    for (let i = 0; i < subj.length; i += 1) {
+        hash = (hash * 31 + subj.charCodeAt(i)) >>> 0;
+    }
+    return SUBJECT_COLOR_PALETTE[hash % SUBJECT_COLOR_PALETTE.length];
+};
+
+const getDayStamp = (d = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const toLocalStartOfDay = (input) => {
+    if (!input) return null;
+    if (input instanceof Date) {
+        if (isNaN(input.getTime())) return null;
+        return new Date(input.getFullYear(), input.getMonth(), input.getDate());
+    }
+    if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+        const [y, m, day] = input.trim().split('-').map(Number);
+        return new Date(y, m - 1, day);
+    }
+    const parsed = new Date(input);
+    if (isNaN(parsed.getTime())) return null;
+    return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+};
+
+const toIsoDayKey = (dayObj) => {
+    if (!dayObj) return '';
+    const y = dayObj.getFullYear();
+    const m = String(dayObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dayObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
+const formatDisplayDate = (dateObj = new Date()) => {
+    const parsed = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (isNaN(parsed.getTime())) {
+        return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const getWeekDaysList = (weekOffset = 0, todayDay = toLocalStartOfDay(new Date())) => {
+    const dayIdx = todayDay.getDay();
+    const mondayOffset = (dayIdx === 0 ? -6 : 1 - dayIdx) + weekOffset * 7;
+    const monday = new Date(todayDay.getFullYear(), todayDay.getMonth(), todayDay.getDate() + mondayOffset);
+
+    return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        return {
+            isoKey: toIsoDayKey(d),
+            dayNum: d.getDate(),
+            weekdayShort: d.toLocaleDateString('en-US', { weekday: 'short' }),
+            monthShort: d.toLocaleDateString('en-US', { month: 'short' }),
+            formattedDate: formatDisplayDate(d),
+            isToday: toIsoDayKey(d) === toIsoDayKey(todayDay),
+            dateObj: d
+        };
+    });
+};
+
+const shortSubjectName = (sub) => {
+    if (!sub) return 'General';
+    if (sub === 'App. of Info. & Comm. Tech.') return 'ICT';
+    if (sub === 'Prog Fundamentals') return 'PF';
+    return sub;
+};
+
+const formatNatureText = (natureKey, count) => {
+    const cleanKey = String(natureKey || 'task').toLowerCase();
+    const singular = NATURE_LABELS[cleanKey] || cleanKey;
+    if (count === 1) return singular;
+    return (
+        NATURE_PLURALS[singular] ||
+        (singular.endsWith('s') ? singular : `${singular}s`)
+    );
+};
 
 const parseHHMMToMinutes = (hhmm) => {
     if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return null;
@@ -77,13 +190,17 @@ export default function App() {
             return false;
         }
     });
-
+    const [isTaxonomyDrawerOpen, setIsTaxonomyDrawerOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('dashboard');
     const [selectedCourse, setSelectedCourse] = useState('App. of Info. & Comm. Tech.');
     const [isDoneBasketOpen, setIsDoneBasketOpen] = useState(false);
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
     const [filterDays, setFilterDays] = useState(null);
     const [quickFocusTrigger, setQuickFocusTrigger] = useState(0);
+
+    const [dockWeekOffset, setDockWeekOffset] = useState(0);
+    const [dockDrawerDayIso, setDockDrawerDayIso] = useState(null);
+    const [dockAppliedFilter, setDockAppliedFilter] = useState(null);
 
     const [namazTimes, setNamazTimes] = useState(() => {
         try {
@@ -94,9 +211,12 @@ export default function App() {
         }
     });
 
-    const [nowMinutes, setNowMinutes] = useState(() => {
+    const [clockState, setClockState] = useState(() => {
         const d = new Date();
-        return d.getHours() * 60 + d.getMinutes();
+        return {
+            minutes: d.getHours() * 60 + d.getMinutes(),
+            dayStamp: getDayStamp(d)
+        };
     });
 
     const [profile, setProfile] = useState(() => {
@@ -167,6 +287,7 @@ export default function App() {
     const isBackgroundBlurred = Boolean(deleteModal.isOpen);
 
     const handleTabChange = (nextTab) => {
+        setDockDrawerDayIso(null);
         setActiveTab(nextTab);
     };
 
@@ -218,9 +339,15 @@ export default function App() {
     useEffect(() => {
         const tickClock = () => {
             const d = new Date();
-            setNowMinutes(d.getHours() * 60 + d.getMinutes());
+            const nextMins = d.getHours() * 60 + d.getMinutes();
+            const nextStamp = getDayStamp(d);
+            setClockState((prev) =>
+                prev.minutes === nextMins && prev.dayStamp === nextStamp
+                    ? prev
+                    : { minutes: nextMins, dayStamp: nextStamp }
+            );
         };
-        const id = setInterval(tickClock, 30000);
+        const id = setInterval(tickClock, 15000);
         window.addEventListener('focus', tickClock);
         return () => {
             clearInterval(id);
@@ -311,6 +438,71 @@ export default function App() {
         }
     }, []);
 
+    useEffect(() => {
+        const handleDockOutsideOrEsc = (e) => {
+            if (e.type === 'keydown' && e.key === 'Escape') {
+                setDockDrawerDayIso(null);
+            } else if (e.type === 'mousedown' && !e.target.closest('.week-dock-shell')) {
+                setDockDrawerDayIso(null);
+            }
+        };
+        document.addEventListener('mousedown', handleDockOutsideOrEsc);
+        document.addEventListener('keydown', handleDockOutsideOrEsc);
+        return () => {
+            document.removeEventListener('mousedown', handleDockOutsideOrEsc);
+            document.removeEventListener('keydown', handleDockOutsideOrEsc);
+        };
+    }, []);
+
+    const nowMinutes = clockState.minutes;
+    const todayDayStamp = clockState.dayStamp;
+
+    const dockSubjectColorMap = useMemo(() => {
+        const map = new Map();
+        tasks.forEach((t) => {
+            if (t?.subject && !map.has(t.subject)) {
+                map.set(t.subject, getSubjectAccent(t.subject));
+            }
+        });
+        return map;
+    }, [tasks]);
+
+    const dockWeekDays = useMemo(() => {
+        const todayDay = toLocalStartOfDay(todayDayStamp) || toLocalStartOfDay(new Date());
+        const days = getWeekDaysList(dockWeekOffset, todayDay);
+        const countByIso = new Map();
+        tasks.forEach((t) => {
+            const iso = toIsoDayKey(toLocalStartOfDay(t.date));
+            if (!iso) return;
+            countByIso.set(iso, (countByIso.get(iso) || 0) + 1);
+        });
+        return days.map((d) => ({
+            ...d,
+            taskCount: countByIso.get(d.isoKey) || 0
+        }));
+    }, [dockWeekOffset, tasks, todayDayStamp]);
+
+    const activeDockDrawerDay = useMemo(() => {
+        if (!dockDrawerDayIso) return null;
+        const found = dockWeekDays.find((d) => d.isoKey === dockDrawerDayIso);
+        if (!found) return null;
+        const dayTasks = tasks.filter((t) => toIsoDayKey(toLocalStartOfDay(t.date)) === dockDrawerDayIso);
+        return { ...found, dayTasks };
+    }, [dockDrawerDayIso, dockWeekDays, tasks]);
+
+    const dockRangeLabel = useMemo(() => {
+        if (dockWeekDays.length === 0) return '';
+        const first = dockWeekDays[0];
+        const last = dockWeekDays[dockWeekDays.length - 1];
+        return `${first.monthShort} ${first.dayNum} – ${last.monthShort} ${last.dayNum}`;
+    }, [dockWeekDays]);
+
+    const handleApplyDockFilter = useCallback((weekOffset, dayIso = null) => {
+        setDockAppliedFilter({ weekOffset, dayIso });
+        setDockDrawerDayIso(null);
+        setActiveTab('dashboard');
+    }, []);
+
     const currentNamazToPray = useMemo(() => {
         const entries = PRAYER_ORDER
             .map((name) => {
@@ -320,7 +512,7 @@ export default function App() {
             .filter(Boolean);
 
         if (entries.length === 0) {
-            return { name: 'Fajr', timeLabel: '5:35 AM', status: 'Prayer time' };
+            return { name: 'Fajr', timeLabel: '5:40 AM', nextName: 'Dhuhr', nextTimeLabel: '12:12 PM' };
         }
 
         const nextIdx = entries.findIndex((p) => p.mins > nowMinutes);
@@ -339,84 +531,119 @@ export default function App() {
         };
     }, [namazTimes, nowMinutes]);
 
-    const notificationsList = useMemo(() => {
-        const items = [];
+    const { subjectGroups, dailyCategories, namazStatusNote, totalAlertsCount } = useMemo(() => {
+        const todayStart = toLocalStartOfDay(todayDayStamp) || toLocalStartOfDay(new Date());
+        const bySubject = new Map();
+        let uniAlertCount = 0;
+
+        tasks.forEach((t) => {
+            const dueDay = toLocalStartOfDay(t.date);
+            if (!dueDay) return;
+            const diffDays = Math.round((dueDay.getTime() - todayStart.getTime()) / 86400000);
+
+            let timingBucket = null;
+            let timingText = '';
+            if (diffDays < 0) {
+                timingBucket = 'overdue';
+                timingText = 'Overdue';
+            } else if (diffDays === 0) {
+                timingBucket = 'today';
+                timingText = 'Today';
+            } else if (diffDays === 1) {
+                timingBucket = 'tomorrow';
+                timingText = 'Tomorrow';
+            }
+            if (!timingBucket) return;
+
+            uniAlertCount += 1;
+            const subj = shortSubjectName(t.subject);
+            const natureKey = String(t.badge || 'task').toLowerCase();
+
+            if (!bySubject.has(subj)) {
+                bySubject.set(subj, {
+                    subject: subj,
+                    color: getSubjectAccent(subj),
+                    totalCount: 0,
+                    items: new Map()
+                });
+            }
+
+            const group = bySubject.get(subj);
+            group.totalCount += 1;
+
+            const itemKey = `${natureKey}-${timingBucket}`;
+            if (!group.items.has(itemKey)) {
+                group.items.set(itemKey, {
+                    key: itemKey,
+                    natureKey,
+                    timingBucket,
+                    timingText,
+                    count: 0
+                });
+            }
+            group.items.get(itemKey).count += 1;
+        });
+
+        const formattedGroups = Array.from(bySubject.values()).map((group) => ({
+            subject: group.subject,
+            color: group.color,
+            totalCount: group.totalCount,
+            summaryLines: Array.from(group.items.values()).map((entry) => ({
+                key: entry.key,
+                text: `${entry.count} ${formatNatureText(entry.natureKey, entry.count)} · ${entry.timingText}`
+            }))
+        }));
+
+        const categoryCounts = new Map();
+        let pendingDailyCount = 0;
+
+        routineTasks
+            .filter((r) => !r.completed)
+            .forEach((r) => {
+                pendingDailyCount += 1;
+                const cat = (r.category || 'Routine').trim();
+                categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+            });
+
+        const catList = Array.from(categoryCounts.entries()).map(([category, count]) => ({
+            category,
+            count
+        }));
+
+        let prayerNote = '';
+        let hasPrayerAlert = false;
 
         Object.entries(namazTimes).forEach(([prayerName, hhmm]) => {
             const targetMins = parseHHMMToMinutes(hhmm);
             if (targetMins === null) return;
             const diff = targetMins - nowMinutes;
-
-            if (diff >= 0 && diff <= 10) {
-                items.push({
-                    id: `namaz-pre-${prayerName}`,
-                    category: 'namaz',
-                    badge: 'Namaz Alert',
-                    title: diff === 0 ? `${prayerName} time has started` : `${prayerName} in ${diff} min`,
-                    detail: `Scheduled at ${formatMinutesTo12h(targetMins)}`
-                });
-            } else if (diff < 0 && diff >= -35) {
-                items.push({
-                    id: `namaz-active-${prayerName}`,
-                    category: 'namaz',
-                    badge: 'Namaz',
-                    title: `${prayerName} window active`,
-                    detail: `Started ${Math.abs(diff)} min ago (${formatMinutesTo12h(targetMins)})`
-                });
+            if (diff >= 0 && diff <= 15) {
+                hasPrayerAlert = true;
+                prayerNote = diff === 0
+                    ? `${prayerName} time has started at ${formatMinutesTo12h(targetMins)}.`
+                    : `${prayerName} starts in ${diff} ${diff === 1 ? 'minute' : 'minutes'} at ${formatMinutesTo12h(targetMins)}.`;
+            } else if (!prayerNote && diff < 0 && diff >= -35) {
+                hasPrayerAlert = true;
+                prayerNote = `${prayerName} window is currently open (${formatMinutesTo12h(targetMins)}).`;
             }
         });
 
-        const todayStart = new Date();
-        todayStart.setHours(0, 0, 0, 0);
-        tasks.forEach((t) => {
-            const due = new Date(t.date);
-            if (isNaN(due.getTime())) return;
-            due.setHours(0, 0, 0, 0);
-            const daysLeft = Math.round((due.getTime() - todayStart.getTime()) / 86400000);
-            if (daysLeft < 0) {
-                items.push({
-                    id: `uni-overdue-${t.id}`,
-                    category: 'deadline',
-                    badge: 'Overdue',
-                    title: t.title,
-                    detail: `${t.subject} · ${Math.abs(daysLeft)}d overdue`
-                });
-            } else if (daysLeft === 0) {
-                items.push({
-                    id: `uni-today-${t.id}`,
-                    category: 'deadline',
-                    badge: 'Due Today',
-                    title: t.title,
-                    detail: `${t.subject} · Due today`
-                });
-            }
-        });
-
-        const openRoutine = routineTasks.filter((r) => !r.completed);
-        if (openRoutine.length > 0) {
-            const readingOrLife = openRoutine.filter((r) => {
-                const cat = String(r.category || '').toLowerCase();
-                return cat.includes('read') || cat.includes('learn') || cat.includes('diary') || cat.includes('remind');
-            });
-            const focusItem = readingOrLife[0] || openRoutine[0];
-            items.push({
-                id: `routine-reminder-${focusItem.id}`,
-                category: 'routine',
-                badge: focusItem.category || 'Routine',
-                title: focusItem.title,
-                detail: `${openRoutine.length} open daily routine ${openRoutine.length === 1 ? 'item' : 'items'}`
-            });
-        }
-
-        return items;
-    }, [namazTimes, nowMinutes, tasks, routineTasks]);
+        return {
+            subjectGroups: formattedGroups,
+            dailyCategories: catList,
+            namazStatusNote: prayerNote,
+            totalAlertsCount: uniAlertCount + pendingDailyCount + (hasPrayerAlert ? 1 : 0)
+        };
+    }, [tasks, routineTasks, namazTimes, nowMinutes, todayDayStamp]);
 
     const handleSelectCourse = (courseLabel) => {
         setSelectedCourse(courseLabel);
+        setDockDrawerDayIso(null);
         setActiveTab('courses');
     };
 
     const handleFocusQuickAdd = () => {
+        setDockDrawerDayIso(null);
         setActiveTab('dashboard');
         setQuickFocusTrigger((c) => c + 1);
     };
@@ -566,6 +793,20 @@ export default function App() {
         return () => window.removeEventListener('keydown', handleGlobalShortcuts);
     }, [deleteModal.isOpen, isDoneBasketOpen, isNotificationsOpen, darkMode]);
 
+    useEffect(() => {
+        if (!isNotificationsOpen) return;
+        const handleOutside = (e) => {
+            if (
+                !e.target.closest('.alerts-namaz-panel') &&
+                !e.target.closest('.notif-tab-btn')
+            ) {
+                setIsNotificationsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, [isNotificationsOpen]);
+
     const navbarCourses = Array.isArray(coursesData)
         ? coursesData.map((item) => item.sidebarLabel || item.title).filter(Boolean)
         : undefined;
@@ -596,31 +837,32 @@ export default function App() {
                         className="app-workspace-shell"
                         style={{ flex: 1, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column' }}
                     >
-                        <div className="navbar-container">
-                            <Navbar
-                                activeTab={activeTab}
-                                setActiveTab={handleTabChange}
-                                courses={navbarCourses}
-                                selectedCourse={selectedCourse}
-                                onSelectCourse={handleSelectCourse}
-                                onToggleDoneBasket={() => setIsDoneBasketOpen((prev) => !prev)}
-                                completedCount={completedTasks.length}
-                                unreadNotificationsCount={notificationsList.length}
-                                isNotificationsOpen={isNotificationsOpen}
-                                onToggleNotifications={() => setIsNotificationsOpen((prev) => !prev)}
-                                darkMode={darkMode}
-                                onToggleTheme={handleToggleTheme}
-                                dashViewMode={dashViewMode}
-                                setDashViewMode={setDashViewMode}
-                                fontFamily={fontFamily}
-                                setFontFamily={setFontFamily}
-                                onOpenLanding={() => handleTabChange('landing')}
-                                uniTaskCount={tasks.length}
-                                dailyTaskCount={routineTasks.length}
-                                onDeleteAllUniTasks={handleDeleteAllUniTasks}
-                                onDeleteAllDailyTasks={handleDeleteAllDailyTasks}
-                            />
-                        </div>
+                        <Navbar
+                            activeTab={activeTab}
+                            setActiveTab={handleTabChange}
+                            courses={navbarCourses}
+                            selectedCourse={selectedCourse}
+                            onSelectCourse={handleSelectCourse}
+                            onToggleDoneBasket={() => setIsDoneBasketOpen((prev) => !prev)}
+                            completedCount={completedTasks.length}
+                            namazTimes={namazTimes}
+                            totalAlertsCount={totalAlertsCount}
+                            isNotificationsOpen={isNotificationsOpen}
+                            onToggleNotifications={() => setIsNotificationsOpen((prev) => !prev)}
+                            darkMode={darkMode}
+                            onToggleTheme={handleToggleTheme}
+                            dashViewMode={dashViewMode}
+                            setDashViewMode={setDashViewMode}
+                            fontFamily={fontFamily}
+                            setFontFamily={setFontFamily}
+                            onOpenLanding={() => handleTabChange('landing')}
+                            uniTaskCount={tasks.length}
+                            dailyTaskCount={routineTasks.length}
+                            onDeleteAllUniTasks={handleDeleteAllUniTasks}
+                            onDeleteAllDailyTasks={handleDeleteAllDailyTasks}
+                            isTaxonomyDrawerOpen={isTaxonomyDrawerOpen}
+                            onToggleTaxonomyDrawer={() => setIsTaxonomyDrawerOpen((prev) => !prev)}
+                        />
 
                         <main ref={mainContentRef} className="page-content-shell">
                             {activeTab === 'dashboard' && (
@@ -646,6 +888,11 @@ export default function App() {
                                     setDashViewMode={setDashViewMode}
                                     fontFamily={fontFamily}
                                     setFontFamily={setFontFamily}
+                                    isTaxonomyDrawerOpen={isTaxonomyDrawerOpen}
+                                    setIsTaxonomyDrawerOpen={setIsTaxonomyDrawerOpen}
+                                    dockWeekOffset={dockWeekOffset}
+                                    dockAppliedFilter={dockAppliedFilter}
+                                    setDockAppliedFilter={setDockAppliedFilter}
                                 />
                             )}
                             {activeTab === 'timetable' && <Timetable />}
@@ -672,22 +919,42 @@ export default function App() {
                                 />
                             )}
                         </main>
+                        {activeTab !== 'landing' && activeTab !== 'settings' && (
+                            <WeeklyScheduleDock
+                                dockWeekOffset={dockWeekOffset}
+                                setDockWeekOffset={setDockWeekOffset}
+                                dockWeekDays={dockWeekDays}
+                                dockRangeLabel={dockRangeLabel}
+                                dockDrawerDayIso={dockDrawerDayIso}
+                                activeDrawerDay={activeDockDrawerDay}
+                                setDockDrawerDayIso={setDockDrawerDayIso}
+                                dockAppliedFilter={dockAppliedFilter}
+                                onApplyDockFilter={handleApplyDockFilter}
+                                onMarkDone={handleMarkTaskDone}
+                                subjectColorMap={dockSubjectColorMap}
+                                shortSubjectLabel={shortSubjectName}
+                            />
+                        )}
                     </div>
                 </div>
             )}
 
             {activeTab !== 'landing' && isNotificationsOpen && (
-                <div className="notif-center-backdrop animate-fade" onClick={() => setIsNotificationsOpen(false)}>
-                    <aside
-                        className="notif-center-drawer notif-drawer-wide animate-soft-reveal"
-                        aria-label="Notifications Center"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="notif-center-header">
-                            <div className="notif-center-title-wrap">
-                                <Bell size={15} />
-                                <h3>Reminders &amp; Namaz</h3>
+                <aside
+                    className="alerts-namaz-panel alerts-horizontal-panel alerts-tall-panel animate-soft-reveal"
+                    aria-label="Reminders and Namaz"
+                    role="dialog"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="notif-center-header">
+                        <div className="notif-center-title-wrap">
+                            <Bell size={15} />
+                            <div>
+                                <h3 className="notif-center-title">Daily Reminders &amp; Namaz</h3>
                             </div>
+                        </div>
+
+                        <div className="notif-center-actions">
                             <button
                                 type="button"
                                 className="notif-close-btn"
@@ -697,11 +964,18 @@ export default function App() {
                                 <X size={14} />
                             </button>
                         </div>
+                    </div>
 
-                        <div className="notif-center-body">
+                    <div className="alerts-horizontal-grid">
+                        <section className="alerts-col-card" aria-label="Namaz Section">
+                            <div className="notif-section-heading">
+                                <Moon size={13} />
+                                <span>Namaz</span>
+                            </div>
+
                             <div className="notif-current-namaz-card">
                                 <div className="notif-current-namaz-top">
-                                    <Moon size={14} />
+                                    <Moon size={13} />
                                     <span>Current Namaz to Pray</span>
                                 </div>
                                 <div className="notif-current-namaz-main">
@@ -711,64 +985,99 @@ export default function App() {
                                 <div className="notif-current-namaz-next">
                                     Next: {currentNamazToPray.nextName} ({currentNamazToPray.nextTimeLabel})
                                 </div>
-                            </div>
-
-                            <div className="notif-section-block">
-                                <div className="notif-section-heading">
-                                    <Moon size={13} />
-                                    <span>Namaz Schedule (5–10m Alert)</span>
-                                </div>
-                                <div className="namaz-times-grid">
-                                    {Object.entries(namazTimes).map(([prayerName, timeVal]) => (
-                                        <label key={prayerName} className="namaz-time-field">
-                                            <span>{prayerName}</span>
-                                            <input
-                                                type="time"
-                                                value={timeVal}
-                                                onChange={(e) =>
-                                                    setNamazTimes((prev) => ({
-                                                        ...prev,
-                                                        [prayerName]: e.target.value
-                                                    }))
-                                                }
-                                            />
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="notif-section-block">
-                                <div className="notif-section-heading">
-                                    <Clock size={13} />
-                                    <span>Active Alerts ({notificationsList.length})</span>
-                                </div>
-
-                                {notificationsList.length === 0 ? (
-                                    <div className="notif-empty-state">
-                                        No urgent Namaz, deadline, or routine alerts right now.
-                                    </div>
-                                ) : (
-                                    <div className="notif-items-stack">
-                                        {notificationsList.map((n) => (
-                                            <div key={n.id} className={`notif-item-card is-${n.category}`}>
-                                                <div className="notif-item-top">
-                                                    <span className="notif-item-badge">
-                                                        {n.category === 'namaz' && <Moon size={11} />}
-                                                        {n.category === 'deadline' && <Calendar size={11} />}
-                                                        {n.category === 'routine' && <CheckSquare size={11} />}
-                                                        <span>{n.badge}</span>
-                                                    </span>
-                                                </div>
-                                                <div className="notif-item-title">{n.title}</div>
-                                                <div className="notif-item-detail">{n.detail}</div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                {namazStatusNote && (
+                                    <p className="alerts-plain-sentence">{namazStatusNote}</p>
                                 )}
                             </div>
-                        </div>
-                    </aside>
-                </div>
+
+                            <div className="namaz-times-grid">
+                                {Object.entries(namazTimes).map(([prayerName, timeVal]) => (
+                                    <label key={prayerName} className="namaz-time-field">
+                                        <span>{prayerName}</span>
+                                        <input
+                                            type="time"
+                                            value={timeVal}
+                                            onChange={(e) =>
+                                                setNamazTimes((prev) => ({
+                                                    ...prev,
+                                                    [prayerName]: e.target.value
+                                                }))
+                                            }
+                                        />
+                                    </label>
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="alerts-col-card" aria-label="University Tasks Section">
+                            <div className="notif-section-heading">
+                                <GraduationCap size={13} />
+                                <span>University Tasks</span>
+                            </div>
+
+                            {subjectGroups.length === 0 ? (
+                                <p className="alerts-plain-muted">
+                                    No university tasks overdue, due today, or due tomorrow.
+                                </p>
+                            ) : (
+                                <div className="panel-uni-subject-list">
+                                    {subjectGroups.map((group) => (
+                                        <div
+                                            key={group.subject}
+                                            className="panel-uni-subject-card"
+                                            style={{ borderLeftColor: group.color }}
+                                        >
+                                            <div className="panel-uni-subject-header">
+                                                <span className="panel-uni-subject-label">
+                                                    <span
+                                                        className="panel-uni-subject-dot"
+                                                        style={{ backgroundColor: group.color }}
+                                                    />
+                                                    {group.subject}
+                                                </span>
+                                                <span className="panel-uni-subject-total">
+                                                    {group.totalCount} {group.totalCount === 1 ? 'task' : 'tasks'}
+                                                </span>
+                                            </div>
+
+                                            <div className="panel-uni-text-list">
+                                                {group.summaryLines.map((line) => (
+                                                    <p key={line.key} className="panel-uni-text-line">
+                                                        {line.text}
+                                                    </p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+
+                        <section className="alerts-col-card" aria-label="Daily Tasks Section">
+                            <div className="notif-section-heading">
+                                <CheckSquare size={13} />
+                                <span>Daily Tasks</span>
+                            </div>
+
+                            {dailyCategories.length === 0 ? (
+                                <p className="alerts-plain-muted">
+                                    No pending daily routine tasks for today.
+                                </p>
+                            ) : (
+                                <div className="daily-cat-list">
+                                    {dailyCategories.map((item) => (
+                                        <div key={item.category} className="daily-cat-row">
+                                            <span className="daily-cat-name">{item.category}</span>
+                                            <span className="daily-cat-count">
+                                                {item.count} {item.count === 1 ? 'task' : 'tasks'}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+                </aside>
             )}
 
             {activeTab !== 'landing' && (

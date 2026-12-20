@@ -303,3 +303,16 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.settings-page {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 16px 20px 56px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    overflow-y: auto;
+}

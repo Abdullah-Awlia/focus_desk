@@ -81,35 +81,27 @@
     padding: 0;
 }
 
-html,
+html {
+    font-size: 14px;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    width: 100%;
+    overflow-x: hidden;
+    scrollbar-gutter: auto;
+}
+
 body,
 #root,
 .app-root-container {
     width: 100%;
+    min-width: 100%;
+    max-width: 100%;
     min-height: 100%;
     height: auto;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
     font-family: var(--font-sans);
-}
-
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-}
-
-html {
-    font-size: 14px;
-    scroll-behavior: smooth;
-    -webkit-text-size-adjust: 100%;
-}
-
-body {
     font-size: 14px;
     line-height: 1.55;
     color: var(--text-body);
@@ -151,7 +143,7 @@ kbd {
 }
 
 .page-content-shell {
-    padding: 8px 16px 16px 16px;
+    padding: 8px 16px 84px 16px;
     height: auto;
     max-height: none;
     display: flex;
@@ -404,99 +396,51 @@ textarea {
     transform: scale(0.94);
 }
 
-html {
-    overflow-y: scroll !important;
-    overflow-x: clip !important;
-    scrollbar-gutter: stable both-edges !important;
-}
-
-body,
-#root,
-.app-root-container,
-.app-workspace-shell,
-.app-body-layout,
-.page-content-shell {
-    overflow-x: clip !important;
-    max-width: 100% !important;
-}
-
-.page-content-shell {
-    scrollbar-gutter: stable !important;
-}
-
-.dashboard-container,
-.calendar-page-container,
-.timetable-page-container,
-.course-outline-container,
-.academic-view-container,
-.settings-page,
-.tasks-scroll-container,
-.academic-table-scroll,
-.cal-drawer-task-list,
-.notes-sidebar,
-.notes-list,
-.gtasks-list {
-    scrollbar-gutter: stable;
-}
-
-.notif-center-backdrop {
+/* Horizontal Alert Panel: Namaz | Uni Tasks | Daily Tasks */
+.alerts-namaz-panel.alerts-horizontal-panel {
     position: fixed;
-    inset: 0;
-    z-index: 400;
-    background: rgba(15, 23, 42, 0.14);
-    display: flex;
-    justify-content: flex-end;
-    animation: notifBackdropSoftIn 180ms ease both;
-}
-
-.notif-center-drawer.notif-drawer-wide {
-    width: min(460px, 94vw);
-    height: 100%;
+    top: calc(var(--navbar-height, 48px) + 6px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(1180px, calc(100% - 28px));
+    max-height: min(330px, calc(100dvh - var(--navbar-height, 48px) - 20px));
+    z-index: 450;
     background: var(--bg-card);
-    border-left: 1px solid var(--border-color);
-    box-shadow: -14px 0 36px -12px rgba(15, 23, 42, 0.24);
+    color: var(--text-heading);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 12px 16px;
     display: flex;
     flex-direction: column;
+    gap: 10px;
     overflow: hidden;
-    animation: notifDrawerSoftSlide 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    box-sizing: border-box;
 }
 
-@keyframes notifBackdropSoftIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
+.alerts-horizontal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
 }
 
-@keyframes notifDrawerSoftSlide {
-    from {
-        opacity: 0;
-        transform: translateX(18px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-.notif-center-drawer.notif-drawer-wide {
-    width: min(460px, 94vw);
-    height: 100%;
-    background: var(--bg-card);
-    border-left: 1px solid var(--border-color);
-    box-shadow: -14px 0 36px -12px rgba(15, 23, 42, 0.28);
+.alerts-col-card {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    min-width: 0;
 }
 
 .notif-current-namaz-card {
-    padding: 12px 14px;
-    margin-bottom: 14px;
+    padding: 10px 12px;
     border-radius: var(--radius-md);
     background: var(--soft-tint-namaz);
     border: 1px solid var(--border-color);
@@ -519,11 +463,11 @@ body,
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    margin-top: 6px;
+    margin-top: 4px;
 }
 
 .notif-current-namaz-name {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 800;
     color: var(--text-heading);
 }
@@ -536,18 +480,19 @@ body,
 }
 
 .notif-current-namaz-next {
-    margin-top: 4px;
+    margin-top: 2px;
     font-size: 11px;
     color: var(--text-muted);
 }
 
-/* Fixed-yet-flexible height boxes that scroll internally rather than growing the whole page */
-.tasks-overview-card {
-    display: flex;
-    flex-direction: column;
-    height: clamp(500px, calc(100vh - 150px), 760px);
-    min-height: 460px;
-    overflow: hidden;
+@media (max-width: 900px) {
+    .alerts-horizontal-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .alerts-namaz-panel.alerts-horizontal-panel {
+        max-height: min(440px, calc(100dvh - var(--navbar-height, 48px) - 20px));
+    }
 }
 
 .tasks-scroll-container {
@@ -613,7 +558,7 @@ body,
     color: var(--text-heading);
 }
 
-/* Fixed bottom Apple-style dock with generous horizontal space & hover clearance */
+/* Fixed bottom Apple-style dock */
 .week-dock-shell {
     position: fixed;
     bottom: 14px;
@@ -624,7 +569,7 @@ body,
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    width: min(860px, calc(100vw - 28px));
+    width: min(860px, calc(100% - 28px));
 }
 
 .week-dock-soft-drawer {
@@ -916,7 +861,6 @@ body,
     border-color: var(--accent-primary);
 }
 
-/* Lock the split row to a bounded height so University Tasks & Daily Routine scroll inside their boxes */
 .dashboard-container .dashboard-split-30-right,
 .dashboard-container .dashboard-split-fixed,
 .dashboard-container .dashboard-split-layout {
@@ -928,18 +872,6 @@ body,
     height: clamp(500px, calc(100vh - 150px), 760px);
     min-height: 460px;
     max-height: clamp(500px, calc(100vh - 150px), 760px);
-    overflow: hidden;
-    box-sizing: border-box;
-}
-
-.dashboard-container .tasks-overview-card {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
     overflow: hidden;
     box-sizing: border-box;
 }
@@ -997,4 +929,243 @@ body,
         height: clamp(420px, 70vh, 620px);
         max-height: 70vh;
     }
+}
+
+@media (min-width: 1025px) {
+
+    html,
+    body,
+    #root,
+    .app-shell-container,
+    .app-workspace-shell {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+    }
+
+    .page-content-shell {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: calc(100dvh - var(--navbar-height, 48px));
+        max-height: calc(100dvh - var(--navbar-height, 48px));
+        padding: 6px 14px 78px 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dashboard-container {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        max-height: 100%;
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dashboard-container .dashboard-split-30-right,
+    .dashboard-container .dashboard-split-fixed,
+    .dashboard-container .dashboard-split-layout {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        max-height: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 12px;
+        overflow: hidden;
+        transition: gap 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dashboard-container .dashboard-split-30-right.is-routine-collapsed,
+    .dashboard-container .dashboard-split-fixed.is-routine-collapsed,
+    .dashboard-container .dashboard-split-layout.is-routine-collapsed {
+        gap: 0px;
+    }
+
+    .dashboard-container .tasks-overview-card {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .dashboard-container .tasks-scroll-container {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .dashboard-container .daily-routine-right-30 {
+        flex: 0 0 clamp(300px, 28vw, 430px);
+        width: clamp(300px, 28vw, 430px);
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        overflow: hidden;
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        transition:
+            flex-basis 220ms cubic-bezier(0.22, 1, 0.36, 1),
+            width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 150ms ease,
+            transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dashboard-container .daily-routine-right-30.is-collapsed {
+        flex: 0 0 0px;
+        width: 0px;
+        min-width: 0;
+        opacity: 0;
+        transform: translate3d(14px, 0, 0);
+        pointer-events: none;
+    }
+
+    .dashboard-container .daily-routine-panel-inner {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 6px;
+        overflow: hidden;
+    }
+
+    .routine-section-toolbar {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 0;
+        margin: 0;
+    }
+
+    .routine-manager-scroll-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .routine-manager-scroll-wrap>*,
+    .routine-manager-scroll-wrap .card,
+    .routine-manager-scroll-wrap .google-tasks-container {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        margin-top: 0 !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        overflow: hidden;
+    }
+
+    .routine-manager-scroll-wrap .gtasks-list,
+    .routine-manager-scroll-wrap .tasks-scroll-container {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+}
+
+/* =========================================================
+   SETTINGS PAGE SCROLL FIX & HIDE WEEK DOCK
+========================================================= */
+
+.app-workspace-shell.is-settings-view .week-dock-shell,
+.settings-page-open .week-dock-shell,
+body:has(.settings-page) .week-dock-shell,
+#root:has(.settings-page) .week-dock-shell {
+    display: none !important;
+}
+
+@media (min-width: 1025px) {
+
+    html:has(.settings-page),
+    body:has(.settings-page),
+    #root:has(.settings-page),
+    .app-shell-container:has(.settings-page),
+    .app-workspace-shell.is-settings-view,
+    .app-workspace-shell.is-settings-view .app-body-layout,
+    .app-workspace-shell.is-settings-view .page-content-shell {
+        height: auto !important;
+        min-height: 100dvh !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+
+    .app-workspace-shell.is-settings-view .page-content-shell,
+    #root:has(.settings-page) .page-content-shell {
+        padding-bottom: 36px !important;
+    }
+}
+
+.settings-page {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 16px 20px 56px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+
+/* =========================================================
+   FORCE SETTINGS SCROLL & HIDE WEEK DOCK (FINAL OVERRIDE)
+========================================================= */
+
+.app-workspace-shell.is-settings-view .week-dock-shell,
+.settings-page-open .week-dock-shell,
+body:has(.settings-page) .week-dock-shell,
+#root:has(.settings-page) .week-dock-shell,
+.app-workspace-shell:has(.settings-page) .week-dock-shell {
+    display: none !important;
+}
+
+.app-workspace-shell.is-settings-view,
+.app-workspace-shell.is-settings-view .app-body-layout,
+.app-workspace-shell.is-settings-view .page-content-shell,
+.app-workspace-shell:has(.settings-page),
+.app-workspace-shell:has(.settings-page) .app-body-layout,
+.app-workspace-shell:has(.settings-page) .page-content-shell,
+#root:has(.settings-page),
+body:has(.settings-page),
+html:has(.settings-page) {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+.app-workspace-shell.is-settings-view .page-content-shell,
+.app-workspace-shell:has(.settings-page) .page-content-shell,
+#root:has(.settings-page) .page-content-shell {
+    padding-bottom: 48px !important;
 }
