@@ -43,6 +43,7 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
 
     useEffect(() => {
         const handleTypeToSearch = (e) => {
+            if (e.defaultPrevented) return;
             const activeTag = document.activeElement?.tagName;
             const isTypingField =
                 activeTag === 'INPUT' ||
@@ -52,7 +53,8 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
             const overlayOpen = Boolean(
                 document.querySelector('.cli-overlay-backdrop') ||
                 document.querySelector('.delete-modal-backdrop') ||
-                document.querySelector('.done-basket-drawer.is-open')
+                document.querySelector('.done-basket-drawer.is-open') ||
+                document.querySelector('.alerts-namaz-panel')
             );
 
             if (
@@ -71,7 +73,6 @@ export default function CourseOutlineView({ selectedCourseLabel }) {
         window.addEventListener('keydown', handleTypeToSearch);
         return () => window.removeEventListener('keydown', handleTypeToSearch);
     }, []);
-
     const toggleWeekStatus = (courseCode, weekNum) => {
         const key = `${courseCode}-w${weekNum}`;
         setCompletedWeeks((prev) => ({

@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Plus, BookOpen, Calendar, Flag, Tag, ChevronDown } from 'lucide-react';
+import { MiniCalendarPicker } from './Dashboard';
 
 export default function QuickTaskCreateBar({
     quickTitle,
@@ -20,26 +21,48 @@ export default function QuickTaskCreateBar({
     subjectColorMap,
     shortSubjectLabel,
     computeDynamicPriority,
-    onCreateTask
+    onCreateTask,
+    inputRef
 }) {
     const [openMenu, setOpenMenu] = useState(null);
-    const inputRef = useRef(null);
+    const localInputRef = useRef(null);
+    const activeInputRef = inputRef || localInputRef;
+    const barRef = useRef(null);
 
     const activeNatureLabel =
         uniNatures.find((n) => n.value === quickBadge)?.label || quickBadge;
     const activePriorityLabel =
         uniPriorities.find((p) => p.value === quickPriority)?.label || quickPriority;
 
+    useEffect(() => {
+        if (!openMenu) return;
+        const handleOutsideOrEscape = (e) => {
+            if (e.type === 'keydown' && e.key === 'Escape') {
+                setOpenMenu(null);
+                return;
+            }
+            if (e.type === 'mousedown' && barRef.current && !barRef.current.contains(e.target)) {
+                setOpenMenu(null);
+            }
+        };
+        document.addEventListener('mousedown', handleOutsideOrEscape);
+        document.addEventListener('keydown', handleOutsideOrEscape);
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideOrEscape);
+            document.removeEventListener('keydown', handleOutsideOrEscape);
+        };
+    }, [openMenu]);
+
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!quickTitle.trim()) return;
         onCreateTask();
         setOpenMenu(null);
-        inputRef.current?.focus();
+        activeInputRef.current?.focus();
     };
 
     return (
-        <form onSubmit={handleSubmit} className="uni-quick-create-form">
+        <form ref={barRef} onSubmit={handleSubmit} className="uni-quick-create-form">
             <div className="uni-quick-input-shell">
                 <div className="uni-quick-chip-wrap">
                     <button
@@ -81,7 +104,7 @@ export default function QuickTaskCreateBar({
                 </div>
 
                 <input
-                    ref={inputRef}
+                    ref={activeInputRef}
                     type="text"
                     className="uni-quick-input"
                     placeholder="Type a university task and press Enter..."
@@ -92,23 +115,27 @@ export default function QuickTaskCreateBar({
                 <div className="uni-quick-chip-wrap">
                     <button
                         type="button"
-                        className="uni-quick-chip date-chip"
+                        className={`uni-quick-chip date-chip ${openMenu === 'date' ? 'is-open' : ''}`}
                         onClick={() => setOpenMenu((prev) => (prev === 'date' ? null : 'date'))}
                     >
                         <Calendar size={11} />
                         <span>Due: {quickDeadline}</span>
+                        <ChevronDown size={10} />
                     </button>
+
                     {openMenu === 'date' && (
-                        <div className="uni-quick-popover right-aligned">
-                            <div className="uni-quick-popover-title">Due Date</div>
-                            <input
-                                type="text"
-                                className="taxonomy-input"
-                                value={quickDeadline}
-                                onChange={(e) => setQuickDeadline(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && setOpenMenu(null)}
-                            />
-                        </div>
+                        <MiniCalendarPicker
+                            selectedDateStr={quickDeadline}
+                            onSelectDate={(formattedDate) => {
+                                setQuickDeadline(formattedDate);
+                                if (!quickPriorityManual) {
+                                    setQuickPriority(
+                                        computeDynamicPriority({ date: formattedDate }, uniPriorities)
+                                    );
+                                }
+                            }}
+                            onClose={() => setOpenMenu(null)}
+                        />
                     )}
                 </div>
 

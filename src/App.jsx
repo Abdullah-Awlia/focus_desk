@@ -10,6 +10,7 @@ import DeleteConfirmModal from './Components/DeleteConfirmModal';
 import LandingPage from './Components/LandingPage';
 import WeeklyScheduleDock from './Components/WeeklyScheduleDock';
 import { coursesData } from './data/academicData';
+import PageCurtain from './animations/PageCurtain';
 import SettingsPage, {
     DEFAULT_PROFILE,
     DEFAULT_LIGHT_TOKENS,
@@ -22,7 +23,6 @@ import {
     useAmbientLiveAnimations,
 } from './animations/useFocusAnimations';
 import { triggerConfettiBurst } from './animations/GsapInteractive';
-import PageCurtain from './animations/PageCurtain';
 
 export const PLUS_JAKARTA_STACK = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 export const FIRA_CODE_STACK = "'Fira Code', ui-monospace, SFMono-Regular, monospace";
@@ -190,6 +190,7 @@ export default function App() {
             return false;
         }
     });
+
     const [isTaxonomyDrawerOpen, setIsTaxonomyDrawerOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('dashboard');
     const [selectedCourse, setSelectedCourse] = useState('App. of Info. & Comm. Tech.');
@@ -265,6 +266,9 @@ export default function App() {
     });
 
     const [isCurtainActive, setIsCurtainActive] = useState(true);
+    const [curtainMode] = useState('boot');
+    const [isAppReady, setIsAppReady] = useState(false);
+
     const appShellRef = useRef(null);
     const mainContentRef = useRef(null);
 
@@ -289,21 +293,6 @@ export default function App() {
     const handleTabChange = (nextTab) => {
         setDockDrawerDayIso(null);
         setActiveTab(nextTab);
-    };
-
-    const handleToggleTheme = (explicitMode) => {
-        setIsCurtainActive(true);
-        const newMode = typeof explicitMode === 'boolean' ? explicitMode : !darkMode;
-
-        setTimeout(() => {
-            setDarkMode(newMode);
-            document.documentElement.setAttribute('data-theme', newMode ? 'dark' : 'light');
-            try {
-                localStorage.setItem('focusdesk_dark_mode', String(newMode));
-            } catch {
-                // ignore
-            }
-        }, 280);
     };
 
     const handleChangeColor = (tokenKey, hexValue) => {
@@ -361,8 +350,44 @@ export default function App() {
         } catch { /* ignore */ }
     }, [namazTimes]);
 
+    const applyThemeTokens = useCallback(
+        (isDarkMode, lightPal = lightColors, darkPal = darkColors) => {
+            const root = document.documentElement;
+            root.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+
+            const palette = isDarkMode ? darkPal : lightPal;
+            root.style.setProperty('--bg-main', palette.bgMain);
+            root.style.setProperty('--bg-card', palette.bgCard);
+            root.style.setProperty('--text-heading', palette.textHeading);
+            root.style.setProperty('--text-muted', palette.textMuted);
+            root.style.setProperty('--accent-primary', palette.accentPrimary);
+            root.style.setProperty('--accent-hover', palette.accentPrimary);
+            root.style.setProperty('--bg-hover', palette.bgHover);
+            root.style.setProperty('--bg-active', palette.bgActive);
+            root.style.setProperty('--icon-color', palette.iconColor);
+
+            root.style.setProperty(
+                '--soft-tint-uni',
+                isDarkMode ? 'rgba(59, 130, 246, 0.09)' : 'rgba(37, 99, 235, 0.05)'
+            );
+            root.style.setProperty(
+                '--soft-tint-routine',
+                isDarkMode ? 'rgba(20, 184, 166, 0.09)' : 'rgba(13, 148, 136, 0.05)'
+            );
+            root.style.setProperty(
+                '--soft-tint-namaz',
+                isDarkMode ? 'rgba(16, 185, 129, 0.11)' : 'rgba(5, 150, 105, 0.07)'
+            );
+            root.style.setProperty(
+                '--soft-tint-alert',
+                isDarkMode ? 'rgba(245, 158, 11, 0.12)' : 'rgba(217, 119, 6, 0.07)'
+            );
+        },
+        [lightColors, darkColors]
+    );
+
     useEffect(() => {
-        document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+        applyThemeTokens(darkMode, lightColors, darkColors);
         try {
             localStorage.setItem('focusdesk_dark_mode', String(darkMode));
             localStorage.setItem('focusdesk_light_colors', JSON.stringify(lightColors));
@@ -370,36 +395,31 @@ export default function App() {
             localStorage.setItem('focusdesk_dark_colors', JSON.stringify(darkColors));
             localStorage.setItem('focusdesk_dark_colors_ver', COLOR_SCHEMA_VERSION);
         } catch { /* ignore */ }
+    }, [darkMode, lightColors, darkColors, applyThemeTokens]);
 
-        const palette = darkMode ? darkColors : lightColors;
-        const root = document.documentElement;
-        root.style.setProperty('--bg-main', palette.bgMain);
-        root.style.setProperty('--bg-card', palette.bgCard);
-        root.style.setProperty('--text-heading', palette.textHeading);
-        root.style.setProperty('--text-muted', palette.textMuted);
-        root.style.setProperty('--accent-primary', palette.accentPrimary);
-        root.style.setProperty('--accent-hover', palette.accentPrimary);
-        root.style.setProperty('--bg-hover', palette.bgHover);
-        root.style.setProperty('--bg-active', palette.bgActive);
-        root.style.setProperty('--icon-color', palette.iconColor);
+    const applyThemeNow = useCallback(
+        (modeName) => {
+            const nextDark = modeName === 'dark';
+            applyThemeTokens(nextDark);
+            setDarkMode(nextDark);
+            try {
+                localStorage.setItem('focusdesk_dark_mode', String(nextDark));
+            } catch { /* ignore */ }
+        },
+        [applyThemeTokens]
+    );
 
-        root.style.setProperty(
-            '--soft-tint-uni',
-            darkMode ? 'rgba(59, 130, 246, 0.09)' : 'rgba(37, 99, 235, 0.05)'
-        );
-        root.style.setProperty(
-            '--soft-tint-routine',
-            darkMode ? 'rgba(20, 184, 166, 0.09)' : 'rgba(13, 148, 136, 0.05)'
-        );
-        root.style.setProperty(
-            '--soft-tint-namaz',
-            darkMode ? 'rgba(16, 185, 129, 0.11)' : 'rgba(5, 150, 105, 0.07)'
-        );
-        root.style.setProperty(
-            '--soft-tint-alert',
-            darkMode ? 'rgba(245, 158, 11, 0.12)' : 'rgba(217, 119, 6, 0.07)'
-        );
-    }, [darkMode, lightColors, darkColors]);
+    const handleToggleTheme = useCallback(
+        (explicitMode) => {
+            const nextDark = typeof explicitMode === 'boolean' ? explicitMode : !darkMode;
+            applyThemeTokens(nextDark);
+            setDarkMode(nextDark);
+            try {
+                localStorage.setItem('focusdesk_dark_mode', String(nextDark));
+            } catch { /* ignore */ }
+        },
+        [darkMode, applyThemeTokens]
+    );
 
     useEffect(() => {
         try {
@@ -436,6 +456,28 @@ export default function App() {
         } catch {
             // ignore
         }
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        const markReady = () => {
+            if (active) setIsAppReady(true);
+        };
+
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(markReady).catch(markReady);
+        } else if (document.readyState === 'complete') {
+            markReady();
+        } else {
+            window.addEventListener('load', markReady, { once: true });
+        }
+
+        const fallback = setTimeout(markReady, 2200);
+        return () => {
+            active = false;
+            clearTimeout(fallback);
+            window.removeEventListener('load', markReady);
+        };
     }, []);
 
     useEffect(() => {
@@ -791,7 +833,7 @@ export default function App() {
 
         window.addEventListener('keydown', handleGlobalShortcuts);
         return () => window.removeEventListener('keydown', handleGlobalShortcuts);
-    }, [deleteModal.isOpen, isDoneBasketOpen, isNotificationsOpen, darkMode]);
+    }, [deleteModal.isOpen, isDoneBasketOpen, isNotificationsOpen, handleToggleTheme]);
 
     useEffect(() => {
         if (!isNotificationsOpen) return;
@@ -815,6 +857,8 @@ export default function App() {
         <>
             {isCurtainActive && (
                 <PageCurtain
+                    mode={curtainMode}
+                    isReady={isAppReady}
                     onComplete={() => {
                         setIsCurtainActive(false);
                     }}
@@ -831,11 +875,11 @@ export default function App() {
                 <div
                     ref={appShellRef}
                     className={`app-shell-container ${isBackgroundBlurred ? 'is-background-blurred' : ''}`}
-                    style={{ minHeight: '100vh', width: '100%', display: 'flex', flexDirection: 'column' }}
+                    style={{ position: 'relative', minHeight: '100vh', width: '100%', display: 'flex', flexDirection: 'column' }}
                 >
                     <div
                         className="app-workspace-shell"
-                        style={{ flex: 1, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column' }}
+                        style={{ position: 'relative', zIndex: 1, flex: 1, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column' }}
                     >
                         <Navbar
                             activeTab={activeTab}

@@ -1169,3 +1169,61 @@ html:has(.settings-page) {
 #root:has(.settings-page) .page-content-shell {
     padding-bottom: 48px !important;
 }
+
+
+body,
+.app-shell-container,
+.app-workspace-shell,
+.navbar-container,
+.card,
+.task-item-card,
+.alerts-namaz-panel,
+.alerts-col-card,
+.apple-week-dock,
+.week-dock-soft-drawer,
+button,
+input,
+select,
+textarea {
+    transition:
+        background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Default light theme text selection */
+::selection {
+    background-color: rgba(24, 24, 27, 0.14);
+    color: var(--text-heading, #18181b);
+    text-shadow: none;
+}
+
+::-moz-selection {
+    background-color: rgba(24, 24, 27, 0.14);
+    color: var(--text-heading, #18181b);
+    text-shadow: none;
+}
+
+/* Dark theme text selection */
+[data-theme="dark"] ::selection {
+    background-color: rgba(228, 228, 231, 0.18);
+    color: #ffffff;
+    text-shadow: none;
+}
+
+[data-theme="dark"] ::-moz-selection {
+    background-color: rgba(228, 228, 231, 0.18);
+    color: #ffffff;
+    text-shadow: none;
+}
+
+/* Prevent accidental text selection when double-clicking daily tasks */
+.daily-routine-right-30 .gtasks-list,
+.daily-routine-right-30 .gtasks-list *:not(input):not(textarea):not([contenteditable="true"]),
+.google-tasks-container .gtasks-list,
+.google-tasks-container .gtasks-list *:not(input):not(textarea):not([contenteditable="true"]) {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}

@@ -269,7 +269,6 @@ export default function CalendarView({
             return () => clearTimeout(timer);
         }
     }, [isDrawerCollapsed, selectedDayStr]);
-
     useEffect(() => {
         const handleTypeToCreateTask = (e) => {
             const activeTag = document.activeElement?.tagName;
@@ -281,7 +280,8 @@ export default function CalendarView({
             const overlayOpen = Boolean(
                 document.querySelector('.cli-overlay-backdrop') ||
                 document.querySelector('.delete-modal-backdrop') ||
-                document.querySelector('.done-basket-drawer.is-open')
+                document.querySelector('.done-basket-drawer.is-open') ||
+                document.querySelector('.alerts-namaz-panel')
             );
 
             if (!isTypingField && !overlayOpen && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {

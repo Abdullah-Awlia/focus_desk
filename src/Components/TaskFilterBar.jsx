@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
     Search,
     X,
@@ -37,6 +37,32 @@ export default function TaskFilterBar({
 }) {
     const [isExpanded, setIsExpanded] = useState(false);
     const [openMenu, setOpenMenu] = useState(null);
+    const filterShellRef = useRef(null);
+
+    useEffect(() => {
+        if (!openMenu) return;
+
+        const handleOutsideOrEscape = (e) => {
+            if (e.type === 'keydown' && e.key === 'Escape') {
+                setOpenMenu(null);
+                return;
+            }
+            if (
+                e.type === 'mousedown' &&
+                filterShellRef.current &&
+                !filterShellRef.current.contains(e.target)
+            ) {
+                setOpenMenu(null);
+            }
+        };
+
+        document.addEventListener('mousedown', handleOutsideOrEscape);
+        document.addEventListener('keydown', handleOutsideOrEscape);
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideOrEscape);
+            document.removeEventListener('keydown', handleOutsideOrEscape);
+        };
+    }, [openMenu]);
 
     const activeFilterCount = [
         Boolean(searchQuery && searchQuery.trim()),
@@ -66,7 +92,7 @@ export default function TaskFilterBar({
     const toggleMenu = (key) => setOpenMenu((prev) => (prev === key ? null : key));
 
     return (
-        <div className="uni-filter-collapse-shell">
+        <div ref={filterShellRef} className="uni-filter-collapse-shell">
             <div className="uni-filter-toolbar-top">
                 <button
                     type="button"
@@ -141,7 +167,11 @@ export default function TaskFilterBar({
                             <ChevronDown size={12} />
                         </button>
                         {openMenu === 'subject' && (
-                            <div className="filter-dropdown-menu">
+                            <div
+                                className="filter-dropdown-menu"
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 {['All Subjects', ...uniSubjects].map((sub) => (
                                     <button
                                         key={sub}
@@ -176,7 +206,11 @@ export default function TaskFilterBar({
                             <ChevronDown size={12} />
                         </button>
                         {openMenu === 'nature' && (
-                            <div className="filter-dropdown-menu">
+                            <div
+                                className="filter-dropdown-menu"
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 <button
                                     type="button"
                                     className={`filter-dropdown-pill ${filterNature === 'All' ? 'active' : ''}`}
@@ -215,7 +249,11 @@ export default function TaskFilterBar({
                             <ChevronDown size={12} />
                         </button>
                         {openMenu === 'priority' && (
-                            <div className="filter-dropdown-menu">
+                            <div
+                                className="filter-dropdown-menu"
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 <button
                                     type="button"
                                     className={`filter-dropdown-pill ${filterPriority === 'All Priorities' ? 'active' : ''}`}
@@ -254,7 +292,11 @@ export default function TaskFilterBar({
                             <ChevronDown size={12} />
                         </button>
                         {openMenu === 'date' && (
-                            <div className="filter-dropdown-menu">
+                            <div
+                                className="filter-dropdown-menu"
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 {dateOptions.map((opt) => (
                                     <button
                                         key={opt.value}
@@ -283,7 +325,11 @@ export default function TaskFilterBar({
                             <ChevronDown size={12} />
                         </button>
                         {openMenu === 'sort' && (
-                            <div className="filter-dropdown-menu">
+                            <div
+                                className="filter-dropdown-menu"
+                                onMouseDown={(e) => e.stopPropagation()}
+                                onClick={(e) => e.stopPropagation()}
+                            >
                                 {sortOptions.map((opt) => (
                                     <button
                                         key={opt.value}

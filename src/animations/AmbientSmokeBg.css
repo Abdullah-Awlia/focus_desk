@@ -1,0 +1,112 @@
+.ambient-smoke-layer {
+    position: fixed;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+
+    /* Tinted from your app's active accent & soft tints */
+    --smoke-c1: color-mix(in srgb, var(--accent-primary, #18181b) 16%, transparent);
+    --smoke-c2: var(--soft-tint-uni, rgba(37, 99, 235, 0.08));
+    --smoke-c3: var(--soft-tint-routine, rgba(13, 148, 136, 0.08));
+}
+
+[data-theme="dark"] .ambient-smoke-layer {
+    --smoke-c1: color-mix(in srgb, var(--accent-primary, #d4d4d8) 14%, transparent);
+    --smoke-c2: rgba(59, 130, 246, 0.11);
+    --smoke-c3: rgba(20, 184, 166, 0.10);
+}
+
+.smoke-plume {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    opacity: 0.72;
+    will-change: transform;
+}
+
+.smoke-plume--primary {
+    width: 58vmax;
+    height: 46vmax;
+    top: -10%;
+    left: -8%;
+    background: radial-gradient(circle at 35% 35%, var(--smoke-c1), transparent 70%);
+    animation: smokeDriftPrimary 26s ease-in-out infinite alternate;
+}
+
+.smoke-plume--secondary {
+    width: 54vmax;
+    height: 44vmax;
+    bottom: -14%;
+    right: -10%;
+    background: radial-gradient(circle at 60% 60%, var(--smoke-c2), transparent 72%);
+    animation: smokeDriftSecondary 32s ease-in-out infinite alternate;
+}
+
+.smoke-plume--tertiary {
+    width: 46vmax;
+    height: 38vmax;
+    top: 28%;
+    left: 26%;
+    background: radial-gradient(circle at 50% 50%, var(--smoke-c3), transparent 72%);
+    animation: smokeDriftTertiary 22s ease-in-out infinite alternate;
+}
+
+/* Soft mist grain/haze blend so plumes melt smoothly into the canvas */
+.smoke-veil {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%,
+            transparent 35%,
+            var(--bg-main, #f5f5f4) 95%);
+    opacity: 0.65;
+}
+
+@keyframes smokeDriftPrimary {
+    0% {
+        transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+    }
+
+    50% {
+        transform: translate3d(9%, 6%, 0) scale(1.08) rotate(4deg);
+    }
+
+    100% {
+        transform: translate3d(4%, 11%, 0) scale(0.96) rotate(-3deg);
+    }
+}
+
+@keyframes smokeDriftSecondary {
+    0% {
+        transform: translate3d(0%, 0%, 0) scale(1.04) rotate(0deg);
+    }
+
+    50% {
+        transform: translate3d(-10%, -7%, 0) scale(0.95) rotate(-5deg);
+    }
+
+    100% {
+        transform: translate3d(-5%, -3%, 0) scale(1.09) rotate(3deg);
+    }
+}
+
+@keyframes smokeDriftTertiary {
+    0% {
+        transform: translate3d(-4%, 3%, 0) scale(0.95);
+    }
+
+    50% {
+        transform: translate3d(7%, -5%, 0) scale(1.1);
+    }
+
+    100% {
+        transform: translate3d(2%, 6%, 0) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .smoke-plume {
+        animation: none;
+    }
+}

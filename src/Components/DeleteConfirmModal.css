@@ -121,10 +121,12 @@
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
-.delete-modal-close-btn:hover {
+.delete-modal-close-btn:hover,
+.delete-modal-close-btn:focus-visible {
     background: var(--bg-hover);
     border-color: var(--border-color);
     color: var(--text-heading);
+    outline: none;
 }
 
 .delete-modal-message {
@@ -140,51 +142,88 @@
 }
 
 .delete-modal-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding-top: 4px;
 }
 
 .delete-btn-cancel,
 .delete-btn-confirm {
-    padding: 7px 14px;
+    width: 100%;
+    padding: 8px 14px;
     border-radius: var(--radius-sm);
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    line-height: 1.2;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+    line-height: 1.25;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        box-shadow 140ms ease,
+        transform 120ms ease;
 }
 
+/* Cancel button: subtle surface + dark/light text always paired */
 .delete-btn-cancel {
     background: var(--bg-subtle);
     border: 1px solid var(--border-color);
     color: var(--text-heading);
 }
 
-.delete-btn-cancel:hover {
+.delete-btn-cancel:hover,
+.delete-btn-cancel:focus-visible,
+.delete-btn-cancel.is-arrow-selected {
     background: var(--bg-hover);
     border-color: var(--border-strong);
+    color: var(--text-heading);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-strong) 45%, transparent);
+    outline: none;
 }
 
 .delete-btn-cancel:active {
-    transform: scale(0.98);
+    transform: scale(0.985);
 }
 
+/* Delete button: soft crimson fill with crisp white text */
 .delete-btn-confirm {
-    background: #dc2626;
-    border: 1px solid #b91c1c;
+    background: #c83232;
+    border: 1px solid #b42828;
     color: #ffffff;
 }
 
-.delete-btn-confirm:hover {
-    background: #b91c1c;
+.delete-btn-confirm:hover,
+.delete-btn-confirm:focus-visible,
+.delete-btn-confirm.is-arrow-selected {
+    background: #b02525;
+    border-color: #991e1e;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(200, 50, 50, 0.35);
+    outline: none;
+}
+
+[data-theme="dark"] .delete-btn-confirm {
+    background: #b93838;
+    border-color: #a32e2e;
+    color: #f8fafc;
+}
+
+[data-theme="dark"] .delete-btn-confirm:hover,
+[data-theme="dark"] .delete-btn-confirm:focus-visible,
+[data-theme="dark"] .delete-btn-confirm.is-arrow-selected {
+    background: #a42d2d;
+    border-color: #8c2424;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.32);
 }
 
 .delete-btn-confirm:active {
-    transform: scale(0.98);
+    transform: scale(0.985);
 }
 
 @media (prefers-reduced-motion: reduce) {

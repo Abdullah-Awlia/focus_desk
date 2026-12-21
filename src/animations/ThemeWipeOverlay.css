@@ -1,0 +1,25 @@
+.theme-wipe-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999990;
+    pointer-events: none;
+    visibility: hidden;
+    transform: translate3d(0, -100%, 0);
+    will-change: transform;
+}
+
+.theme-wipe-overlay.is-target-dark {
+    background: linear-gradient(180deg, #121215 0%, #18181c 100%);
+}
+
+.theme-wipe-overlay.is-target-light {
+    background: linear-gradient(180deg, #f5f5f4 0%, #ecece9 100%);
+}
+
+/* Prevent double/lagging color transitions underneath while the wipe sweeps */
+html.is-theme-wiping,
+html.is-theme-wiping *,
+html.is-theme-wiping *::before,
+html.is-theme-wiping *::after {
+    transition: none !important;
+}
