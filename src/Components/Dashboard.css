@@ -2029,7 +2029,7 @@ button,
 .calendar-page-container .week-dock-shell,
 .timetable-page-container .week-dock-shell {
     position: fixed !important;
-    bottom: 14px !important;
+    bottom: 8px !important;
     left: 50% !important;
     right: auto !important;
     margin: 0 !important;
