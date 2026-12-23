@@ -519,7 +519,9 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                             }
                         }}
                     >
-                        <span className="landing-brand-badge">FD</span>
+                        <span className="landing-brand-icon">
+                            <img src="./focusdesk.svg" alt="" />
+                        </span>
                         <span className="landing-brand-name">FocusDesk</span>
                     </div>
 
@@ -1008,7 +1010,9 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
             <footer className="landing-footer">
                 <div className="landing-footer-inner">
                     <div className="landing-brand">
-                        <span className="landing-brand-badge">FD</span>
+                        <span className="landing-brand-icon">
+                            <img src="./focusdesk.svg" alt="" />
+                        </span>
                         <span className="landing-brand-name">FocusDesk</span>
                     </div>
 

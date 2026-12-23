@@ -232,6 +232,18 @@ export default function Navbar({
                 <nav className="navbar-tabs" aria-label="Primary Navigation">
                     <button
                         type="button"
+                        className="navbar-brand"
+                        onClick={() => setActiveTab('dashboard')}
+                        aria-label="FocusDesk dashboard"
+                        title="FocusDesk"
+                    >
+                        <span className="navbar-brand-icon">
+                            <img src="./focusdesk.svg" alt="" />
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
                         className={`nav-tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
                         onClick={() => setActiveTab('dashboard')}
                     >

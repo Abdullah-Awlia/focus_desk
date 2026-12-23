@@ -108,18 +108,22 @@
     border-radius: var(--radius-sm);
 }
 
-.landing-brand-badge {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-sm);
-    background: var(--text-heading);
-    color: var(--text-inverse);
-    font-size: 11px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    letter-spacing: -0.02em;
+.landing-brand-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border: 1px solid #e4e4e7;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.landing-brand-icon img {
+    display: block;
+    width: 24px;
+    height: 24px;
 }
 
 .landing-brand-name {
