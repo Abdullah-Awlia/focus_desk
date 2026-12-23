@@ -1,0 +1,178 @@
+.task-inline-editor {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 3px 0;
+}
+
+.task-edit-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.task-edit-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.task-edit-field textarea,
+.task-edit-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-heading);
+    font: inherit;
+    font-size: 11.5px;
+}
+
+.task-edit-title > span {
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.task-edit-title input {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.task-edit-date-field {
+    position: relative;
+}
+
+.task-edit-date-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-heading);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.task-edit-date-trigger:hover,
+.task-edit-date-trigger[aria-expanded="true"] {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+}
+
+.task-edit-date-trigger span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.task-edit-date-trigger svg {
+    flex-shrink: 0;
+}
+
+.task-edit-field :is(textarea, input, select):focus-visible {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.task-edit-footer,
+.task-edit-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.task-edit-hint {
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.task-edit-actions {
+    justify-content: flex-end;
+}
+
+.task-edit-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 5px 9px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-heading);
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.task-edit-actions .task-edit-cancel:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.task-edit-actions .task-edit-save {
+    border-color: var(--accent-primary);
+    background: var(--accent-primary);
+    color: var(--text-inverse);
+}
+
+.task-edit-actions .task-edit-save:hover:not(:disabled) {
+    filter: brightness(0.96);
+}
+
+.task-edit-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.task-edit-date-field .mini-cal-popover {
+    max-width: min(232px, calc(100vw - 16px));
+}
+
+@media (max-width: 560px) {
+    .task-edit-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .task-edit-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .task-edit-actions {
+        width: 100%;
+    }
+
+    .task-edit-actions button {
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-edit-actions button,
+    .task-item-card.stoic-focus-card {
+        transition: none;
+    }
+}

@@ -6,7 +6,9 @@ export const STORAGE_KEYS = {
     NATURES: 'focusdesk_uni_natures',
     PRIORITIES: 'focusdesk_uni_priorities',
     ROUTINE_CATEGORIES: 'focusdesk_routine_categories',
-    DARK_MODE: 'focusdesk_dark_mode',
+    NOTES: 'focusdesk_notes',
+    DASHBOARD_STICKY_NOTE: 'focusdesk_dashboard_sticky_note',
+    DARK_MODE: 'focusdesk_dark_mode'
 };
 
 const LEGACY_KEYS = {
@@ -16,6 +18,12 @@ const LEGACY_KEYS = {
 };
 
 const SYNC_EVENT = 'focusdesk:storage-sync';
+
+function dispatchSync(key, value) {
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key, value } }));
+    }
+}
 
 export function readStorage(key, fallback) {
     try {
@@ -42,10 +50,12 @@ export function readStorage(key, fallback) {
 
 export function writeStorage(key, value) {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
-        window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key, value } }));
+        const serialized = JSON.stringify(value);
+        localStorage.setItem(key, serialized);
+        (LEGACY_KEYS[key] || []).forEach((legacyKey) => localStorage.setItem(legacyKey, serialized));
+        dispatchSync(key, value);
     } catch {
-        // Ignore storage write failures (e.g., quota or privacy mode)
+        // Ignore storage write failures (e.g., quota or privacy mode).
     }
 }
 
@@ -55,7 +65,7 @@ export function removeStorage(key) {
         if (LEGACY_KEYS[key]) {
             LEGACY_KEYS[key].forEach((oldKey) => localStorage.removeItem(oldKey));
         }
-        window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key, value: null } }));
+        dispatchSync(key, null);
     } catch {
         // Ignore storage remove failures
     }
@@ -73,11 +83,20 @@ export function readStringStorage(key, fallback = '') {
 export function writeStringStorage(key, value) {
     try {
         localStorage.setItem(key, String(value));
-        window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key, value: String(value) } }));
+        dispatchSync(key, String(value));
     } catch {
         // Ignore storage write failures
     }
 }
+
+export const readJson = readStorage;
+export const readArray = (key, fallback = []) => {
+    const value = readStorage(key, fallback);
+    return Array.isArray(value) ? value : fallback;
+};
+export const writeJson = writeStorage;
+export const readString = readStringStorage;
+export const writeString = writeStringStorage;
 
 export function subscribeStorage(keys, onChange) {
     const watched = new Set(Array.isArray(keys) ? keys : [keys]);

@@ -1,7 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap');
-@import './animations/liveAnimations.css';
-
 :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --navbar-height: 48px;
@@ -87,7 +83,6 @@ html {
     -webkit-text-size-adjust: 100%;
     width: 100%;
     overflow-x: hidden;
-    scrollbar-gutter: auto;
 }
 
 body,
@@ -109,11 +104,35 @@ body,
     -webkit-font-smoothing: antialiased;
 }
 
+.app-loading {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 24px;
+    color: var(--text-muted);
+    background: var(--bg-main);
+    font-weight: 700;
+}
+
 button,
 input,
 select,
 textarea {
     font-family: inherit;
+}
+
+input,
+select,
+textarea {
+    outline: none;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 code,
@@ -152,6 +171,7 @@ kbd {
     min-height: calc(100vh - 56px);
     overflow-y: auto;
     overflow-x: hidden;
+    touch-action: pan-y;
 }
 
 .page-content-shell>* {
@@ -238,22 +258,51 @@ kbd {
 }
 
 * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
 }
 
-::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+*::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
 }
 
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--border-strong);
+.scroll-cue {
+    position: fixed;
+    z-index: 180;
+    right: 18px;
+    bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-full);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
+    font-size: 10px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.scroll-cue.is-above-dock {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+}
+
+.scroll-cue:hover {
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+    background: var(--bg-card);
+    transform: translateY(-1px);
+}
+
+.scroll-cue:focus-visible {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-sm);
 }
 
 button,
@@ -352,6 +401,31 @@ textarea {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+    }
+
+}
+
+@media (max-width: 680px) {
+    .scroll-cue {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    .scroll-cue.is-above-dock {
+        bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .navbar-tabs,
+    .namaz-live-widget,
+    .apple-dock-days-scroll {
+        mask-image: linear-gradient(90deg, #000 0%, #000 86%, transparent 100%);
+        -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 86%, transparent 100%);
+    }
+}
+
+@media (min-width: 681px) and (max-width: 900px) {
+    .scroll-cue.is-above-dock {
+        bottom: calc(122px + env(safe-area-inset-bottom, 0px));
     }
 }
 
@@ -569,7 +643,7 @@ textarea {
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    width: min(860px, calc(100% - 28px));
+    width: min(1120px, calc(100% - 28px));
 }
 
 .week-dock-soft-drawer {
@@ -681,19 +755,6 @@ textarea {
     white-space: nowrap;
 }
 
-.week-dock-drawer-done-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-color);
-    background: var(--bg-card);
-    color: var(--text-heading);
-    cursor: pointer;
-}
-
 .apple-week-dock {
     width: 100%;
     display: flex;
@@ -707,11 +768,6 @@ textarea {
     box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(15, 23, 42, 0.08);
     overflow-x: auto;
     overflow-y: visible;
-    scrollbar-width: none;
-}
-
-.apple-week-dock::-webkit-scrollbar {
-    display: none;
 }
 
 .apple-week-switcher {
@@ -758,12 +814,7 @@ textarea {
     justify-content: center;
     overflow-x: auto;
     overflow-y: visible;
-    scrollbar-width: none;
     padding: 6px 4px;
-}
-
-.apple-dock-days-scroll::-webkit-scrollbar {
-    display: none;
 }
 
 .apple-dock-days-track {
@@ -787,11 +838,11 @@ textarea {
     color: var(--text-heading);
     cursor: pointer;
     flex-shrink: 0;
-    transition: transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease;
+    max-width: 100%;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 160ms ease;
 }
 
 .apple-dock-day-item:hover {
-    transform: translateY(-2px) scale(1.03);
     border-color: var(--border-color);
     box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.18);
 }
@@ -805,7 +856,6 @@ textarea {
     background: var(--accent-primary);
     color: var(--text-inverse);
     border-color: var(--accent-primary);
-    transform: translateY(-2px);
     box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.28);
 }
 
@@ -823,11 +873,19 @@ textarea {
     line-height: 1.2;
 }
 
+.apple-dock-date-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    max-width: 100%;
+    min-width: 0;
+}
+
 .apple-dock-count {
-    position: absolute;
-    top: -5px;
-    right: -4px;
+    position: static;
     min-width: 16px;
+    max-width: 27px;
     height: 16px;
     padding: 0 4px;
     border-radius: 999px;
@@ -839,6 +897,9 @@ textarea {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    white-space: nowrap;
+    box-sizing: border-box;
 }
 
 .apple-dock-filter-btn {
@@ -949,7 +1010,8 @@ textarea {
         height: calc(100dvh - var(--navbar-height, 48px));
         max-height: calc(100dvh - var(--navbar-height, 48px));
         padding: 6px 14px 78px 14px;
-        overflow: hidden;
+        overflow-y: auto;
+        overflow-x: hidden;
         display: flex;
         flex-direction: column;
     }

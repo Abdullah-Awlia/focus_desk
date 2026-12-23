@@ -1,0 +1,322 @@
+/* =========================================================
+   COURSE OUTLINE & TIMETABLE PROFESSIONAL STYLING (79VH)
+========================================================= */
+
+@keyframes slideUpEntry {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.99);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+.animate-slide-up {
+    animation: slideUpEntry 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.academic-view-container {
+    height: calc(100vh - 110px);
+    padding: 0 1vw;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.academic-table-card {
+    height: 79vh;
+    max-height: 79vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 22px 26px;
+    box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
+}
+
+.academic-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.academic-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.academic-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-heading);
+}
+
+.academic-title-row h2 {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.academic-meta-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Pills */
+.meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    color: var(--text-body);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.meta-chip.progress-chip {
+    color: var(--accent-primary);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+}
+
+.academic-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.academic-helper-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.semester-switcher {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+}
+
+.semester-pill {
+    padding: 6px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        transform 120ms ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.semester-pill:hover {
+    color: var(--accent-primary);
+    background: var(--bg-hover);
+}
+
+.semester-pill:active {
+    transform: scale(0.96);
+}
+
+.semester-pill.active {
+    background: var(--accent-primary);
+    color: #ffffff;
+    border-color: var(--accent-primary);
+    box-shadow: var(--shadow-xs);
+}
+
+.academic-table-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+}
+
+.academic-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.academic-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.academic-table tbody tr {
+    border-bottom: 1px solid var(--border-light);
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+.academic-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.academic-table tbody tr:hover {
+    background: var(--bg-subtle);
+}
+
+.academic-table tbody td {
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text-body);
+    line-height: 1.55;
+    vertical-align: middle;
+}
+
+.academic-empty-cell {
+    text-align: center;
+    padding: 30px;
+    color: var(--text-muted);
+}
+
+.week-badge {
+    display: inline-block;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-heading);
+    font-variant-numeric: tabular-nums;
+}
+
+.topic-cell {
+    font-weight: 550;
+    color: var(--text-heading);
+}
+
+.row-covered .topic-cell {
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+
+.row-exam-highlight {
+    background: rgba(245, 158, 11, 0.07);
+}
+
+[data-theme="dark"] .row-exam-highlight {
+    background: rgba(251, 191, 36, 0.08);
+}
+
+.status-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        transform 120ms ease;
+}
+
+.status-toggle-btn:hover {
+    border-color: var(--accent-border);
+    color: var(--accent-primary);
+}
+
+.status-toggle-btn:active {
+    transform: scale(0.95);
+}
+
+.status-toggle-btn.covered {
+    background: #059669;
+    color: #ffffff;
+    border-color: #059669;
+}
+
+[data-theme="dark"] .status-toggle-btn.covered {
+    background: #10b981;
+    color: #0f172a;
+    border-color: #10b981;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .animate-slide-up,
+    .semester-pill,
+    .status-toggle-btn {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+.meta-chip.progress-chip {
+    color: var(--text-heading);
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
+}
+
+.semester-pill:hover {
+    color: var(--text-heading);
+    background: var(--bg-hover);
+}
+
+.semester-pill.active {
+    background: var(--text-heading);
+    color: var(--text-inverse);
+    border-color: var(--text-heading);
+    box-shadow: var(--shadow-xs);
+}
+
+.status-toggle-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-heading);
+}
