@@ -9,7 +9,7 @@
   "theme_color": "#18181b",
   "icons": [
     {
-      "src": "./focusdesk.svg",
+      "src": "./focusdesk-external.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -12,7 +12,7 @@ function offlineShellPlugin() {
                 return output.type === 'chunk' ||
                     (output.type === 'asset' && /\.(?:html|css|woff2?|svg|png|webp|ico)$/i.test(fileName));
             });
-            precacheFiles.push('index.html', 'manifest.webmanifest', 'focusdesk.svg');
+            precacheFiles.push('index.html', 'manifest.webmanifest', 'focusdesk.svg', 'focusdesk-external.svg');
             const uniqueFiles = [...new Set(precacheFiles)];
             const hashSource = uniqueFiles.join('|');
             let buildHash = 0;
