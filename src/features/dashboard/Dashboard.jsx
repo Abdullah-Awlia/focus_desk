@@ -10,18 +10,15 @@ import GoogleTasksManager from './components/GoogleTasksManager';
 import DashboardStickyNote from './components/DashboardStickyNote';
 import QuickTaskCreateBar from './components/QuickTaskCreateBar';
 import TaskFilterBar from './components/TaskFilterBar';
-import TaxonomyManagerDrawer from './components/TaxonomyManagerDrawer';
 import GettingStartedCard from './components/GettingStartedCard';
 import './Dashboard.css';
 import UniversitySubjectGroupedView from './components/UniversitySubjectGroupedView';
 import UniversityCardsView from './components/UniversityCardsView';
 import UniversityHorizonView from './components/UniversityHorizonView';
 import {
-    DEFAULT_NATURE_OPTIONS,
-    DEFAULT_PRIORITY_OPTIONS,
-    DEFAULT_ROUTINE_CATEGORIES,
     DEADLINE_FILTER_OPTIONS,
     SORT_OPTIONS,
+    ALL_ROUTINE_CATEGORIES_FILTER,
     getDaysLeftFromDeadline,
     formatDaysLeftReminder,
     computeDynamicPriority,
@@ -30,9 +27,10 @@ import {
     applyUniversityTaskDraft
 } from './taskModel';
 import { formatDisplayDate, toStartOfDay, toIsoDayKey, getWeekDaysList } from '../../utils/dates';
-import { DEFAULT_SUBJECTS, getSubjectColor, shortSubjectLabel } from '../../utils/subjects';
-import { readArray, writeJson, readString, writeString } from '../../utils/focusStorage';
+import { getSubjectColor, shortSubjectLabel } from '../../utils/subjects';
+import { readString, writeString } from '../../utils/focusStorage';
 import { getQuietPriorityTone, capitalize } from '../../utils/text';
+import useTaskMenus from '../../hooks/useTaskMenus';
 
 const readInitialDashView = () => {
     const saved = readString('focusdesk_dash_view_mode', 'subject_grouped');
@@ -56,8 +54,6 @@ export default function Dashboard({
     isDoneBasketOpen = false,
     dashViewMode: controlledDashViewMode,
     setDashViewMode: controlledSetDashViewMode,
-    isTaxonomyDrawerOpen: controlledTaxonomyOpen,
-    setIsTaxonomyDrawerOpen: controlledSetTaxonomyOpen,
     dockWeekOffset = 0,
     dockAppliedFilter = null,
     setDockAppliedFilter,
@@ -66,15 +62,12 @@ export default function Dashboard({
     onOpenReminders,
     onOpenNotes
 }) {
-    const [uniSubjects, setUniSubjects] = useState(() => readArray('focusdesk_uni_subjects', DEFAULT_SUBJECTS));
-    const [uniNatures, setUniNatures] = useState(() => readArray('focusdesk_uni_natures', DEFAULT_NATURE_OPTIONS));
-    const [uniPriorities, setUniPriorities] = useState(() => {
-        const parsed = readArray('focusdesk_uni_priorities', DEFAULT_PRIORITY_OPTIONS);
-        return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PRIORITY_OPTIONS;
-    });
-    const [routineCategories, setRoutineCategories] = useState(() =>
-        readArray('focusdesk_routine_categories', DEFAULT_ROUTINE_CATEGORIES)
-    );
+    const {
+        subjects: uniSubjects,
+        natures: uniNatures,
+        priorities: uniPriorities,
+        routineCategories
+    } = useTaskMenus();
 
     const [isRoutineCollapsed, setIsRoutineCollapsed] = useState(() => {
         return readString('focusdesk_routine_collapsed') === 'true';
@@ -87,11 +80,6 @@ export default function Dashboard({
     const dashViewMode = controlledDashViewMode || localDashViewMode;
     const setDashViewMode = controlledSetDashViewMode || setLocalDashViewMode;
 
-    const [localTaxonomyOpen, setLocalTaxonomyOpen] = useState(false);
-    const isTaxonomyDrawerOpen =
-        typeof controlledTaxonomyOpen === 'boolean' ? controlledTaxonomyOpen : localTaxonomyOpen;
-    const setIsTaxonomyDrawerOpen = controlledSetTaxonomyOpen || setLocalTaxonomyOpen;
-
     const [revealedTaskIds, setRevealedTaskIds] = useState([]);
     const [hasTasksScrollbar, setHasTasksScrollbar] = useState(false);
 
@@ -99,17 +87,18 @@ export default function Dashboard({
     const [filterNature, setFilterNature] = useState('All');
     const [filterSubject, setFilterSubject] = useState('All Subjects');
     const [filterPriority, setFilterPriority] = useState('All Priorities');
+    const [filterRoutineCategory, setFilterRoutineCategory] = useState(ALL_ROUTINE_CATEGORIES_FILTER);
     const [filterDate, setFilterDate] = useState('all_dates');
     const [sortBy, setSortBy] = useState('deadline_asc');
 
     const [todayStr, setTodayStr] = useState(() => formatDisplayDate(new Date()));
 
     const [quickTitle, setQuickTitle] = useState('');
-    const [quickSubject, setQuickSubject] = useState(() => readArray('focusdesk_uni_subjects', DEFAULT_SUBJECTS)[0] || 'General');
-    const [quickBadge, setQuickBadge] = useState(() => readArray('focusdesk_uni_natures', DEFAULT_NATURE_OPTIONS)[0]?.value || 'assignment');
+    const [quickSubject, setQuickSubject] = useState(() => uniSubjects[0] || 'General');
+    const [quickBadge, setQuickBadge] = useState(() => uniNatures[0]?.value || 'assignment');
     const [quickDeadline, setQuickDeadline] = useState(() => formatDisplayDate(new Date()));
     const [quickPriority, setQuickPriority] = useState(() =>
-        computeDynamicPriority({ date: formatDisplayDate(new Date()) }, DEFAULT_PRIORITY_OPTIONS)
+        computeDynamicPriority({ date: formatDisplayDate(new Date()) }, uniPriorities)
     );
     const [quickPriorityManual, setQuickPriorityManual] = useState(false);
 
@@ -222,7 +211,6 @@ export default function Dashboard({
     }, [universityFocusSignal]);
 
     useEffect(() => {
-        writeJson('focusdesk_uni_subjects', uniSubjects);
         if (filterSubject !== 'All Subjects' && !uniSubjects.includes(filterSubject)) {
             setFilterSubject('All Subjects');
         }
@@ -232,7 +220,6 @@ export default function Dashboard({
     }, [uniSubjects, filterSubject, quickSubject]);
 
     useEffect(() => {
-        writeJson('focusdesk_uni_natures', uniNatures);
         if (filterNature !== 'All' && !uniNatures.some((n) => n.value === filterNature)) {
             setFilterNature('All');
         }
@@ -242,21 +229,27 @@ export default function Dashboard({
     }, [uniNatures, filterNature, quickBadge]);
 
     useEffect(() => {
-        writeJson('focusdesk_uni_priorities', uniPriorities);
         if (filterPriority !== 'All Priorities' && !uniPriorities.some((p) => p.value === filterPriority)) {
             setFilterPriority('All Priorities');
         }
     }, [uniPriorities, filterPriority]);
 
     useEffect(() => {
-        if (!quickPriorityManual) {
-            setQuickPriority(computeDynamicPriority({ date: quickDeadline }, uniPriorities));
+        if (
+            filterRoutineCategory !== ALL_ROUTINE_CATEGORIES_FILTER &&
+            !routineCategories.includes(filterRoutineCategory)
+        ) {
+            setFilterRoutineCategory(ALL_ROUTINE_CATEGORIES_FILTER);
         }
-    }, [quickDeadline, quickPriorityManual, uniPriorities]);
+    }, [routineCategories, filterRoutineCategory]);
 
     useEffect(() => {
-        writeJson('focusdesk_routine_categories', routineCategories);
-    }, [routineCategories]);
+        const hasQuickPriority = uniPriorities.some((priority) => priority.value === quickPriority);
+        if (!quickPriorityManual || !hasQuickPriority) {
+            setQuickPriority(computeDynamicPriority({ date: quickDeadline }, uniPriorities));
+            if (quickPriorityManual) setQuickPriorityManual(false);
+        }
+    }, [quickDeadline, quickPriority, quickPriorityManual, uniPriorities]);
 
     const persistTasks = useCallback((updatedOrFn) => {
         setTasks((prev) => {
@@ -383,10 +376,17 @@ export default function Dashboard({
     }, [enrichedTasks, appliedWeekIsoSet, searchQuery, filterNature, filterSubject, filterPriority, filterDate, sortBy]);
 
     const subjectGroups = useMemo(() => {
+        const taskSubjects = [...new Set(
+            filteredAndSortedTasks.map((task) => task.subject).filter(Boolean)
+        )];
+        const subjectsWithTasks = [
+            ...uniSubjects,
+            ...taskSubjects.filter((subject) => !uniSubjects.includes(subject))
+        ];
         const subjectsToRender =
             filterSubject !== 'All Subjects'
-                ? uniSubjects.filter((s) => s === filterSubject)
-                : uniSubjects;
+                ? subjectsWithTasks.filter((s) => s === filterSubject)
+                : subjectsWithTasks;
 
         const tasksBySubject = new Map();
         subjectsToRender.forEach((s) => tasksBySubject.set(s, []));
@@ -506,7 +506,6 @@ export default function Dashboard({
         revealedTaskIds.length,
         dashViewMode,
         isRoutineCollapsed,
-        isTaxonomyDrawerOpen,
         hasActiveFilters
     ]);
 
@@ -532,6 +531,7 @@ export default function Dashboard({
         setFilterSubject('All Subjects');
         setFilterNature('All');
         setFilterPriority('All Priorities');
+        setFilterRoutineCategory(ALL_ROUTINE_CATEGORIES_FILTER);
         setFilterDate('all_dates');
         setSortBy('deadline_asc');
         clearDockFilter();
@@ -699,7 +699,6 @@ export default function Dashboard({
                         show={!hasExistingData}
                         onAddUniversityTask={() => quickInputRef.current?.focus()}
                         onAddRoutineTask={() => googleTasksRef.current?.focusInput()}
-                        onManageSubjects={() => setIsTaxonomyDrawerOpen(true)}
                         onOpenSettings={onOpenSettings}
                         onOpenReminders={onOpenReminders}
                     />
@@ -718,20 +717,6 @@ export default function Dashboard({
                                 <span>Clear Dock Filter</span>
                             </button>
                         </div>
-                    )}
-
-                    {isTaxonomyDrawerOpen && (
-                        <TaxonomyManagerDrawer
-                            uniSubjects={uniSubjects}
-                            setUniSubjects={setUniSubjects}
-                            uniNatures={uniNatures}
-                            setUniNatures={setUniNatures}
-                            uniPriorities={uniPriorities}
-                            setUniPriorities={setUniPriorities}
-                            routineCategories={routineCategories}
-                            setRoutineCategories={setRoutineCategories}
-                            onClose={() => setIsTaxonomyDrawerOpen(false)}
-                        />
                     )}
 
                     <QuickTaskCreateBar
@@ -766,6 +751,8 @@ export default function Dashboard({
                         setFilterNature={setFilterNature}
                         filterPriority={filterPriority}
                         setFilterPriority={setFilterPriority}
+                        filterRoutineCategory={filterRoutineCategory}
+                        setFilterRoutineCategory={setFilterRoutineCategory}
                         filterDate={filterDate}
                         setFilterDate={setFilterDate}
                         sortBy={sortBy}
@@ -773,6 +760,7 @@ export default function Dashboard({
                         uniSubjects={uniSubjects}
                         uniNatures={uniNatures}
                         uniPriorities={uniPriorities}
+                        routineCategories={routineCategories}
                         dateOptions={DEADLINE_FILTER_OPTIONS}
                         sortOptions={SORT_OPTIONS}
                         hasActiveFilters={hasActiveFilters}
@@ -897,6 +885,8 @@ export default function Dashboard({
                                 ref={googleTasksRef}
                                 routineTasks={routineTasks}
                                 setRoutineTasks={setRoutineTasks}
+                                routineCategories={routineCategories}
+                                filterRoutineCategory={filterRoutineCategory}
                                 triggerDeleteConfirmation={triggerDeleteConfirmation}
                             />
                         </div>

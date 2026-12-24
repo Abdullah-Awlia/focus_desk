@@ -848,7 +848,7 @@ export default function LandingPage({ onLaunchApp, darkMode, setDarkMode }) {
                     <div className="feature-copy-col">
                         <div className="feature-eyebrow">
                             <LayoutDashboard size={13} />
-                            <span>01 • University Tasks &amp; Taxonomy</span>
+                            <span>01 • University Tasks &amp; Task Menus</span>
                         </div>
                         <h3>Structured Academic Cards with Multi-Filter Controls</h3>
                         <div className="feature-subheading">

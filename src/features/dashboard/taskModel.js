@@ -50,6 +50,8 @@ export const DEFAULT_ROUTINE_CATEGORIES = [
     'Think'
 ];
 
+export const ALL_ROUTINE_CATEGORIES_FILTER = '';
+
 export const isRoutineTaskDone = (task, dayStamp = getDayStamp()) =>
     Boolean(task?.done || task?.completed) &&
     (!task.completedOn || task.completedOn === dayStamp);

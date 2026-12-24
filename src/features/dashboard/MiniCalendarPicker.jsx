@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDisplayDate, toStartOfDay } from '../../utils/dates';
 import useFloatingPosition from '../../hooks/useFloatingPosition';
+import MenuScrollHint, { useMenuScrollState } from '../../components/shared/MenuScrollHint';
 
 const WEEKDAYS_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
@@ -27,6 +28,7 @@ export default function MiniCalendarPicker({ selectedDateStr, onSelectDate, onCl
 
     const year = viewMonthDate.getFullYear();
     const month = viewMonthDate.getMonth();
+    const calendarScroll = useMenuScrollState(calendarRef, true, `${year}-${month}`);
     const firstWeekday = new Date(year, month, 1).getDay();
     const totalDays = new Date(year, month + 1, 0).getDate();
 
@@ -58,7 +60,7 @@ export default function MiniCalendarPicker({ selectedDateStr, onSelectDate, onCl
     return createPortal(
         <div
             ref={calendarRef}
-            className="mini-cal-popover"
+            className={`mini-cal-popover menu-scroll-container ${calendarScroll.isScrollable ? 'has-scroll-hint' : ''}`}
             style={{
                 left: position?.left ?? 0,
                 top: position?.top ?? 0,
@@ -69,6 +71,9 @@ export default function MiniCalendarPicker({ selectedDateStr, onSelectDate, onCl
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
         >
+            {calendarScroll.isScrollable && (
+                <MenuScrollHint canScrollDown={calendarScroll.canScrollDown} />
+            )}
             <div className="mini-cal-header">
                 <button
                     type="button"

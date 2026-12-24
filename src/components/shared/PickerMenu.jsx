@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import useFloatingPosition from '../../hooks/useFloatingPosition';
+import MenuScrollHint, { useMenuScrollState } from './MenuScrollHint';
 import './PickerMenu.css';
 
 export default function PickerMenu({
@@ -17,6 +18,7 @@ export default function PickerMenu({
     const triggerRef = useRef(null);
     const menuRef = useRef(null);
     const position = useFloatingPosition(isOpen, triggerRef, menuRef, 'left');
+    const { isScrollable, canScrollDown } = useMenuScrollState(menuRef, isOpen, options.length);
     const activeOption = options.find((option) => option.value === value);
 
     useEffect(() => {
@@ -86,7 +88,7 @@ export default function PickerMenu({
             {isOpen && createPortal(
                 <div
                     ref={menuRef}
-                    className="picker-menu-options"
+                    className={`picker-menu-options menu-scroll-container ${isScrollable ? 'has-scroll-hint' : ''}`}
                     role="menu"
                     style={{
                         left: position?.left ?? 0,
@@ -112,6 +114,7 @@ export default function PickerMenu({
                         }
                     }}
                 >
+                    {isScrollable && <MenuScrollHint canScrollDown={canScrollDown} />}
                     {options.map((option) => (
                         <button
                             key={option.value}

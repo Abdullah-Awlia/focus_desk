@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from 'lucide-react';
 import useFloatingPosition from '../../hooks/useFloatingPosition';
+import MenuScrollHint, { useMenuScrollState } from './MenuScrollHint';
 import './MoreActionsMenu.css';
 
 export default function MoreActionsMenu({
@@ -15,6 +16,7 @@ export default function MoreActionsMenu({
     const triggerRef = useRef(null);
     const menuRef = useRef(null);
     const position = useFloatingPosition(isOpen, triggerRef, menuRef, align);
+    const { isScrollable, canScrollDown } = useMenuScrollState(menuRef, isOpen, items.length);
 
     useEffect(() => {
         if (!isOpen) return undefined;
@@ -95,7 +97,7 @@ export default function MoreActionsMenu({
             {isOpen && createPortal(
                 <div
                     ref={menuRef}
-                    className="more-actions-menu"
+                    className={`more-actions-menu menu-scroll-container ${isScrollable ? 'has-scroll-hint' : ''}`}
                     role="menu"
                     onKeyDown={handleMenuKeyDown}
                     style={{
@@ -104,6 +106,7 @@ export default function MoreActionsMenu({
                         visibility: position ? 'visible' : 'hidden'
                     }}
                 >
+                    {isScrollable && <MenuScrollHint canScrollDown={canScrollDown} />}
                     {items.filter(Boolean).map((item) => {
                         const Icon = item.icon;
                         return (

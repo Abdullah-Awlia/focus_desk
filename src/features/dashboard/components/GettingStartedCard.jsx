@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, CalendarClock, Check, Plus, Settings, X } from 'lucide-react';
+import { CalendarClock, Check, ListFilter, Plus, X } from 'lucide-react';
 import { readString, writeString } from '../../../utils/focusStorage';
 
 const DISMISSED_KEY = 'focusdesk_setup_dismissed';
@@ -8,7 +8,6 @@ export default function GettingStartedCard({
     show,
     onAddUniversityTask,
     onAddRoutineTask,
-    onManageSubjects,
     onOpenSettings,
     onOpenReminders
 }) {
@@ -38,9 +37,9 @@ export default function GettingStartedCard({
                     <Plus size={14} />
                     <span>Add a deadline</span>
                 </button>
-                <button type="button" onClick={onManageSubjects}>
-                    <BookOpen size={14} />
-                    <span>Customize subjects</span>
+                <button type="button" onClick={onOpenSettings}>
+                    <ListFilter size={14} />
+                    <span>Customize task menus</span>
                 </button>
                 <button type="button" onClick={onAddRoutineTask}>
                     <Check size={14} />
@@ -49,10 +48,6 @@ export default function GettingStartedCard({
                 <button type="button" onClick={onOpenReminders}>
                     <CalendarClock size={14} />
                     <span>Set prayer times</span>
-                </button>
-                <button type="button" onClick={onOpenSettings}>
-                    <Settings size={14} />
-                    <span>Profile &amp; backup</span>
                 </button>
             </div>
             <p className="getting-started-note">

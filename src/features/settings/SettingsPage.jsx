@@ -8,7 +8,8 @@ import {
     Check,
     Download,
     Upload,
-    Type
+    Type,
+    ListFilter
 } from 'lucide-react';
 import {
     DEFAULT_PROFILE,
@@ -18,6 +19,8 @@ import {
 import { createBackup, parseBackup, restoreBackup } from '../../utils/backup';
 import { FONT_OPTIONS } from '../../constants/fonts';
 import PickerMenu from '../../components/shared/PickerMenu';
+import TaskMenusManager from './TaskMenusManager';
+import useTaskMenus from '../../hooks/useTaskMenus';
 import './SettingsPage.css';
 
 export { DEFAULT_PROFILE, DEFAULT_LIGHT_TOKENS, DEFAULT_DARK_TOKENS };
@@ -83,7 +86,7 @@ const APP_GUIDE_STEPS = [
     },
     {
         title: 'Use the Calendar, Timetable, and Outlines',
-        desc: 'Calendar maps deadlines; Timetable and Course Outlines contain sample semester data. Adapt tasks and taxonomy to your needs.'
+        desc: 'Calendar maps deadlines; Timetable and Course Outlines contain sample semester data. Adapt task menus to your needs.'
     },
     {
         title: 'Alerts and local data',
@@ -138,6 +141,16 @@ export default function SettingsPage({
     const [backupNotice, setBackupNotice] = useState('');
     const [backupError, setBackupError] = useState('');
     const backupInputRef = useRef(null);
+    const {
+        subjects,
+        setSubjects,
+        natures,
+        setNatures,
+        priorities,
+        setPriorities,
+        routineCategories,
+        setRoutineCategories
+    } = useTaskMenus();
 
     const handleProfileChange = (field, value) => {
         setProfile((prev) => ({ ...prev, [field]: value }));
@@ -213,6 +226,26 @@ export default function SettingsPage({
             </header>
 
             <div className="settings-grid">
+                <section className="settings-card settings-card-wide">
+                    <div className="settings-card-head">
+                        <ListFilter size={16} />
+                        <h2>Task Menus Manager</h2>
+                    </div>
+                    <p className="settings-card-desc">
+                        Choose the subjects, task types, priorities, and daily-task categories available when creating and filtering tasks.
+                    </p>
+                    <TaskMenusManager
+                        uniSubjects={subjects}
+                        setUniSubjects={setSubjects}
+                        uniNatures={natures}
+                        setUniNatures={setNatures}
+                        uniPriorities={priorities}
+                        setUniPriorities={setPriorities}
+                        routineCategories={routineCategories}
+                        setRoutineCategories={setRoutineCategories}
+                    />
+                </section>
+
                 <section className="settings-card settings-card-wide">
                     <div className="settings-card-head">
                         <User size={16} />

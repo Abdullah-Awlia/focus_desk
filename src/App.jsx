@@ -53,7 +53,6 @@ export default function App() {
         setFontFamily
     } = useDeskPreferences();
 
-    const [isTaxonomyDrawerOpen, setIsTaxonomyDrawerOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('dashboard');
     const [selectedCourse, setSelectedCourse] = useState(coursesData[0]?.sidebarLabel || '');
     const [isDoneBasketOpen, setIsDoneBasketOpen] = useState(false);
@@ -90,9 +89,19 @@ export default function App() {
         if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
 
         const workerUrl = new URL(`${import.meta.env.BASE_URL}sw.js`, window.location.href);
+        let isRefreshing = false;
+        const handleControllerChange = () => {
+            if (isRefreshing) return;
+            isRefreshing = true;
+            window.location.reload();
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
         navigator.serviceWorker.register(workerUrl).catch((error) => {
             console.error('FocusDesk could not enable offline support.', error);
         });
+        return () => {
+            navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+        };
     }, []);
 
     const [deleteModal, setDeleteModal] = useState({
@@ -398,8 +407,6 @@ export default function App() {
                             dailyTaskCount={routineTasks.length}
                             onDeleteAllUniTasks={handleDeleteAllUniTasks}
                             onDeleteAllDailyTasks={handleDeleteAllDailyTasks}
-                            isTaxonomyDrawerOpen={isTaxonomyDrawerOpen}
-                            onToggleTaxonomyDrawer={() => setIsTaxonomyDrawerOpen((prev) => !prev)}
                         />
 
                         <main ref={mainContentRef} className="page-content-shell">
@@ -421,8 +428,6 @@ export default function App() {
                                     completedTasks={completedTasks}
                                     dashViewMode={dashViewMode}
                                     setDashViewMode={setDashViewMode}
-                                    isTaxonomyDrawerOpen={isTaxonomyDrawerOpen}
-                                    setIsTaxonomyDrawerOpen={setIsTaxonomyDrawerOpen}
                                     dockWeekOffset={dockWeekOffset}
                                     dockAppliedFilter={dockAppliedFilter}
                                     setDockAppliedFilter={setDockAppliedFilter}

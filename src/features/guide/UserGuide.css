@@ -1,5 +1,5 @@
 .user-guide-page {
-    width: min(1050px, 100%);
+    width: min(1120px, 100%);
     margin: 0 auto;
     padding: 18px 4px 120px;
     color: var(--text-heading);
@@ -10,10 +10,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    padding: 24px;
+    padding: 26px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    background: linear-gradient(135deg, var(--bg-card), var(--bg-subtle));
+    background:
+        radial-gradient(circle at 88% 18%, var(--accent-soft), transparent 33%),
+        linear-gradient(135deg, var(--bg-card), var(--bg-subtle));
     box-shadow: var(--shadow-xs);
 }
 
@@ -39,24 +41,27 @@
 
 .user-guide-eyebrow,
 .user-guide-nav-label {
-    margin: 0 0 5px;
+    margin: 0 0 6px;
     color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .08em;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .1em;
 }
 
 .user-guide-heading h1 {
+    max-width: 720px;
     margin: 0;
-    font-size: clamp(22px, 3vw, 32px);
-    line-height: 1.15;
-    letter-spacing: -.04em;
+    font-size: clamp(24px, 3.8vw, 38px);
+    line-height: 1.08;
+    letter-spacing: -.045em;
 }
 
 .user-guide-heading p:last-child {
-    margin: 7px 0 0;
+    max-width: 700px;
+    margin: 9px 0 0;
     color: var(--text-muted);
     font-size: 13px;
+    line-height: 1.55;
 }
 
 .user-guide-download,
@@ -65,14 +70,14 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 38px;
-    padding: 8px 12px;
+    min-height: 36px;
+    padding: 7px 11px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     background: var(--bg-card);
     color: var(--text-heading);
     font: inherit;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 750;
     cursor: pointer;
     transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
@@ -99,17 +104,57 @@
     transform: translateY(-1px);
 }
 
+.user-guide-overview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.user-guide-overview article {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 11px 13px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+}
+
+.user-guide-overview article > svg {
+    flex: 0 0 auto;
+    color: var(--accent-primary);
+}
+
+.user-guide-overview article div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.user-guide-overview strong {
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.user-guide-overview span {
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.35;
+}
+
 .user-guide-layout {
     display: grid;
-    grid-template-columns: minmax(190px, 0.7fr) minmax(0, 1.7fr);
+    grid-template-columns: minmax(200px, 0.62fr) minmax(0, 1.8fr);
     align-items: start;
-    gap: 16px;
-    margin-top: 16px;
+    gap: 13px;
+    margin-top: 13px;
 }
 
 .user-guide-nav,
 .user-guide-sections {
-    padding: 14px;
+    padding: 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     background: var(--bg-card);
@@ -118,7 +163,7 @@
 
 .user-guide-nav {
     display: grid;
-    gap: 7px;
+    gap: 5px;
     position: sticky;
     top: 12px;
 }
@@ -130,18 +175,54 @@
 .user-guide-nav button {
     justify-content: space-between;
     width: 100%;
+    min-height: 33px;
+    padding: 6px 9px;
+    text-align: left;
 }
 
-.user-guide-nav p {
-    margin: 8px 3px 2px;
+.user-guide-scroll-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 5px;
+    padding: 9px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+}
+
+.user-guide-scroll-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--accent-primary);
+}
+
+.user-guide-scroll-tip p,
+.user-guide-local-note {
+    margin: 0;
     color: var(--text-muted);
-    font-size: 11px;
-    line-height: 1.55;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.user-guide-scroll-tip strong {
+    color: var(--text-heading);
+}
+
+.user-guide-local-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 4px 2px 1px;
+}
+
+.user-guide-local-note svg {
+    flex: 0 0 auto;
 }
 
 .user-guide-sections {
     display: grid;
-    gap: 8px;
+    gap: 6px;
 }
 
 .user-guide-section {
@@ -160,16 +241,16 @@
 .user-guide-section-toggle {
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 10px;
     width: 100%;
-    min-height: 58px;
-    padding: 9px 12px;
+    min-height: 52px;
+    padding: 8px 11px;
     border: 0;
     background: transparent;
     color: var(--text-heading);
     text-align: left;
     font: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
 }
@@ -179,31 +260,69 @@
 }
 
 .user-guide-section-icon {
-    flex-basis: 32px;
-    width: 32px;
-    height: 32px;
+    flex-basis: 31px;
+    width: 31px;
+    height: 31px;
     border-radius: 10px;
+}
+
+.user-guide-section-title {
+    min-width: 0;
 }
 
 .user-guide-section-indicator {
     margin-left: auto;
     color: var(--text-muted);
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 500;
+}
+
+.user-guide-section-content {
+    padding: 0 16px 14px 52px;
+}
+
+.user-guide-summary {
+    margin: 0 0 10px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.55;
 }
 
 .user-guide-points {
     display: grid;
-    gap: 8px;
+    gap: 9px;
     margin: 0;
-    padding: 0 18px 16px 55px;
+    padding: 0;
+    list-style: none;
+}
+
+.user-guide-points li {
+    display: grid;
+    gap: 2px;
+    padding-left: 11px;
+    border-left: 2px solid var(--accent-soft);
     color: var(--text-body);
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.55;
 }
 
-.user-guide-points li::marker {
-    color: var(--accent-primary);
+.user-guide-points li strong {
+    color: var(--text-heading);
+    font-size: 10.5px;
+    font-weight: 800;
+}
+
+.user-guide-footer-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 3px 1px;
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+.user-guide-footer-note svg {
+    flex: 0 0 auto;
 }
 
 .user-guide-download:focus-visible,
@@ -213,7 +332,24 @@
     outline-offset: 2px;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 760px) {
+    .user-guide-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .user-guide-nav {
+        position: static;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .user-guide-nav-label,
+    .user-guide-scroll-tip,
+    .user-guide-local-note {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
     .user-guide-page {
         padding: 10px 0 120px;
     }
@@ -221,26 +357,26 @@
     .user-guide-header {
         align-items: flex-start;
         flex-direction: column;
-        padding: 16px;
+        padding: 17px;
     }
 
-    .user-guide-layout {
+    .user-guide-overview {
         grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
     }
 
-    .user-guide-nav {
-        position: static;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .user-guide-overview article {
+        padding: 8px 11px;
     }
 
-    .user-guide-nav-label,
-    .user-guide-nav p {
-        grid-column: 1 / -1;
+    .user-guide-section-content {
+        padding: 0 12px 12px 44px;
     }
 
-    .user-guide-nav button {
-        padding: 7px;
-        font-size: 11px;
+    .user-guide-section-toggle {
+        gap: 8px;
+        padding: 7px 9px;
+        font-size: 11.5px;
     }
 }
 

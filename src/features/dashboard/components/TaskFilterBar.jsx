@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import PickerMenu from '../../../components/shared/PickerMenu';
 import SearchField from '../../../components/shared/SearchField';
+import { ALL_ROUTINE_CATEGORIES_FILTER } from '../taskModel';
 
 export default function TaskFilterBar({
     searchQuery,
@@ -16,6 +17,8 @@ export default function TaskFilterBar({
     setFilterNature,
     filterPriority,
     setFilterPriority,
+    filterRoutineCategory,
+    setFilterRoutineCategory,
     filterDate,
     setFilterDate,
     sortBy,
@@ -23,6 +26,7 @@ export default function TaskFilterBar({
     uniSubjects,
     uniNatures,
     uniPriorities,
+    routineCategories,
     dateOptions,
     sortOptions,
     hasActiveFilters,
@@ -37,6 +41,7 @@ export default function TaskFilterBar({
         filterSubject !== 'All Subjects',
         filterNature !== 'All',
         filterPriority !== 'All Priorities',
+        filterRoutineCategory !== ALL_ROUTINE_CATEGORIES_FILTER,
         filterDate !== 'all_dates',
         sortBy !== 'deadline_asc'
     ].filter(Boolean).length;
@@ -78,7 +83,9 @@ export default function TaskFilterBar({
                     />
                 </button>
 
-                {(hasActiveFilters || sortBy !== 'deadline_asc') && (
+                {(hasActiveFilters ||
+                    filterRoutineCategory !== ALL_ROUTINE_CATEGORIES_FILTER ||
+                    sortBy !== 'deadline_asc') && (
                     <button
                         type="button"
                         className="collapsible-filter-trigger clear-filters-btn"
@@ -129,6 +136,19 @@ export default function TaskFilterBar({
                             }))
                         ]}
                         onChange={setFilterPriority}
+                    />
+                    <PickerMenu
+                        className="filter-picker"
+                        label="Daily category"
+                        value={filterRoutineCategory}
+                        options={[
+                            { value: ALL_ROUTINE_CATEGORIES_FILTER, label: 'All Categories' },
+                            ...routineCategories.map((category) => ({
+                                value: category,
+                                label: category
+                            }))
+                        ]}
+                        onChange={setFilterRoutineCategory}
                     />
                     <PickerMenu
                         className="filter-picker"

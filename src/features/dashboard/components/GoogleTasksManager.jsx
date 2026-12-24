@@ -1,4 +1,4 @@
-import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef, useCallback } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import {
     Plus,
     Check,
@@ -12,21 +12,17 @@ import './GoogleTasksManager.css';
 import PickerMenu from '../../../components/shared/PickerMenu';
 import MoreActionsMenu from '../../../components/shared/MoreActionsMenu';
 import {
-    DEFAULT_ROUTINE_CATEGORIES,
+    ALL_ROUTINE_CATEGORIES_FILTER,
     duplicateRoutineTask,
     isRoutineTaskDone,
     toggleRoutineTaskDone
 } from '../taskModel';
-import { readArray, STORAGE_KEYS, subscribeStorage } from '../../../utils/focusStorage';
-
-const readRoutineCategories = () => {
-    const saved = readArray(STORAGE_KEYS.ROUTINE_CATEGORIES, DEFAULT_ROUTINE_CATEGORIES);
-    return saved.length > 0 ? saved : DEFAULT_ROUTINE_CATEGORIES;
-};
 
 const GoogleTasksManager = forwardRef(({
     routineTasks,
     setRoutineTasks,
+    routineCategories,
+    filterRoutineCategory,
     triggerDeleteConfirmation
 }, ref) => {
     const [newTaskText, setNewTaskText] = useState('');
@@ -34,8 +30,7 @@ const GoogleTasksManager = forwardRef(({
         new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     );
 
-    const [categories, setCategories] = useState(readRoutineCategories);
-    const [selectedCategory, setSelectedCategory] = useState(() => categories[0]);
+    const [selectedCategory, setSelectedCategory] = useState(() => routineCategories[0]);
 
     const [editingTaskId, setEditingTaskId] = useState(null);
     const [editDraft, setEditDraft] = useState({ text: '', category: '' });
@@ -55,26 +50,20 @@ const GoogleTasksManager = forwardRef(({
         input.setSelectionRange(end, end);
     }, [editingTaskId]);
 
-    const syncCategoriesFromStorage = useCallback(() => {
-        const nextCategories = readRoutineCategories();
-        setCategories(nextCategories);
-        setSelectedCategory((prev) => (nextCategories.includes(prev) ? prev : nextCategories[0]));
-    }, []);
-
     useImperativeHandle(ref, () => ({
         focusInput: () => {
-            syncCategoriesFromStorage();
             if (inputRef.current) {
                 inputRef.current.focus();
                 inputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
-    }), [syncCategoriesFromStorage]);
+    }), []);
 
     useEffect(() => {
-        syncCategoriesFromStorage();
-        return subscribeStorage(STORAGE_KEYS.ROUTINE_CATEGORIES, syncCategoriesFromStorage);
-    }, [syncCategoriesFromStorage]);
+        if (!routineCategories.includes(selectedCategory)) {
+            setSelectedCategory(routineCategories[0] || '');
+        }
+    }, [routineCategories, selectedCategory]);
 
     const updateTasks = (updated) => {
         setRoutineTasks(updated);
@@ -164,7 +153,7 @@ const GoogleTasksManager = forwardRef(({
 
     const startEditingTask = (task) => {
         setEditingTaskId(task.id);
-        setEditDraft({ text: task.text || '', category: task.category || categories[0] });
+        setEditDraft({ text: task.text || '', category: task.category || routineCategories[0] });
     };
 
     const cancelEditingTask = () => {
@@ -179,13 +168,15 @@ const GoogleTasksManager = forwardRef(({
 
         updateTasks(routineTasks.map((task) =>
             task.id === taskId
-                ? { ...task, text, category: editDraft.category || task.category || categories[0] }
+                ? { ...task, text, category: editDraft.category || task.category || routineCategories[0] }
                 : task
         ));
         cancelEditingTask();
     };
 
-    const displayedTasks = routineTasks;
+    const displayedTasks = filterRoutineCategory === ALL_ROUTINE_CATEGORIES_FILTER
+        ? routineTasks
+        : routineTasks.filter((task) => task.category === filterRoutineCategory);
 
     return (
         <div className="google-tasks-container">
@@ -202,7 +193,7 @@ const GoogleTasksManager = forwardRef(({
                         label="Category"
                         value={selectedCategory}
                         ariaLabel="New daily task category"
-                        options={categories.map((category) => ({
+                        options={routineCategories.map((category) => ({
                             value: category,
                             label: category
                         }))}
@@ -233,7 +224,9 @@ const GoogleTasksManager = forwardRef(({
             <div className="gtasks-list">
                 {displayedTasks.length === 0 ? (
                     <div className="gtasks-empty">
-                        <p>No daily tasks yet.</p>
+                        <p>{filterRoutineCategory === ALL_ROUTINE_CATEGORIES_FILTER
+                            ? 'No daily tasks yet.'
+                            : 'No daily tasks in this category.'}</p>
                     </div>
                 ) : (
                     displayedTasks.map((task) => {
@@ -294,7 +287,7 @@ const GoogleTasksManager = forwardRef(({
                                                 label="Category"
                                                 value={editDraft.category}
                                                 ariaLabel="Daily task category"
-                                                options={categories.map((category) => ({
+                                                options={routineCategories.map((category) => ({
                                                     value: category,
                                                     label: category
                                                 }))}

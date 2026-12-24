@@ -22,7 +22,7 @@ import { formatDisplayDate as formatDateString, toIsoDayKey, toStartOfDay } from
 import { DEFAULT_SUBJECTS, getSubjectColor } from '../../utils/subjects';
 import { readString, writeString } from '../../utils/focusStorage';
 import { capitalize, getQuietPriorityTone } from '../../utils/text';
-import useTaskTaxonomy from '../../hooks/useTaskTaxonomy';
+import useTaskMenus from '../../hooks/useTaskMenus';
 import UniversityTaskEditor from '../dashboard/components/UniversityTaskEditor';
 import MoreActionsMenu from '../../components/shared/MoreActionsMenu';
 import PickerMenu from '../../components/shared/PickerMenu';
@@ -59,7 +59,7 @@ export default function CalendarView({
     const [todayStamp, setTodayStamp] = useState(() => formatDateString(new Date()));
     const [slideDirection, setSlideDirection] = useState('next');
     const [monthKey, setMonthKey] = useState(0);
-    const { subjects, natures, priorities } = useTaskTaxonomy();
+    const { subjects, natures, priorities } = useTaskMenus();
 
     const [selectedDayStr, setSelectedDayStr] = useState(() => formatDateString(new Date()));
     const [isDrawerCollapsed, setIsDrawerCollapsed] = useState(readDrawerCollapsed);

@@ -430,7 +430,6 @@ textarea {
 }
 
 .cal-agenda-close-btn,
-.taxonomy-close-btn,
 .fab-close-btn,
 .drawer-close-circle {
     width: 28px;
@@ -454,7 +453,6 @@ textarea {
 }
 
 .cal-agenda-close-btn:hover,
-.taxonomy-close-btn:hover,
 .fab-close-btn:hover,
 .drawer-close-circle:hover {
     background: var(--bg-hover);
@@ -464,7 +462,6 @@ textarea {
 }
 
 .cal-agenda-close-btn:active,
-.taxonomy-close-btn:active,
 .fab-close-btn:active,
 .drawer-close-circle:active {
     transform: scale(0.94);

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X, Check, Edit3, Trash2 } from 'lucide-react';
 import MoreActionsMenu from '../../../components/shared/MoreActionsMenu';
-import useTaskTaxonomy from '../../../hooks/useTaskTaxonomy';
+import useTaskMenus from '../../../hooks/useTaskMenus';
 import { computeDynamicPriority } from '../taskModel';
 import { toIsoDayKey, toStartOfDay } from '../../../utils/dates';
 import UniversityTaskEditor from './UniversityTaskEditor';
@@ -24,7 +24,7 @@ const WeeklyScheduleDock = React.memo(function WeeklyScheduleDock({
 }) {
     const [editingTaskId, setEditingTaskId] = useState(null);
     const [editDraft, setEditDraft] = useState(null);
-    const { subjects, natures, priorities } = useTaskTaxonomy();
+    const { subjects, natures, priorities } = useTaskMenus();
     const appliedWeekNoDay = useMemo(
         () =>
             Boolean(

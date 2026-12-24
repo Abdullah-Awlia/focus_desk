@@ -16,12 +16,12 @@ import {
     ExternalLink,
     Trash2,
     SlidersHorizontal,
-    RotateCcw,
-    Tags
+    RotateCcw
 } from 'lucide-react';
 import './Navbar.css';
 import NamazIndicator from './NamazIndicator';
 import useFloatingPosition from '../../hooks/useFloatingPosition';
+import MenuScrollHint, { useMenuScrollState } from '../shared/MenuScrollHint';
 
 const DEFAULT_COURSES = [
     'App. of Info. & Comm. Tech.',
@@ -82,9 +82,7 @@ export default function Navbar({
     dailyTaskCount = 0,
     onDeleteAllUniTasks,
     onDeleteAllDailyTasks,
-    onResetDashboardFilters,
-    isTaxonomyDrawerOpen = false,
-    onToggleTaxonomyDrawer
+    onResetDashboardFilters
 }) {
     const [isCoursesOpen, setIsCoursesOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -102,6 +100,12 @@ export default function Navbar({
     const settingsPortalRef = useRef(null);
     const coursePosition = useFloatingPosition(isCoursesOpen, courseTriggerRef, coursePortalRef, 'left');
     const settingsPosition = useFloatingPosition(isSettingsOpen, settingsTriggerRef, settingsPortalRef, 'left');
+    const courseMenuScroll = useMenuScrollState(coursePortalRef, isCoursesOpen, courses.length);
+    const settingsMenuScroll = useMenuScrollState(
+        settingsPortalRef,
+        isSettingsOpen,
+        `${activeTab}-${uniTaskCount}-${dailyTaskCount}-${typeof onResetDashboardFilters === 'function'}`
+    );
 
     const isMonoFont = String(fontFamily || '').toLowerCase().includes('fira code');
 
@@ -218,14 +222,6 @@ export default function Navbar({
         setIsSettingsOpen(false);
     };
 
-    const handleOpenSubjectsAndTags = () => {
-        setActiveTab('dashboard');
-        if (typeof onToggleTaxonomyDrawer === 'function') {
-            onToggleTaxonomyDrawer();
-        }
-        setIsSettingsOpen(false);
-    };
-
     return (
         <header className="navbar-container">
             <div className="navbar-inner">
@@ -293,7 +289,7 @@ export default function Navbar({
                         {isCoursesOpen && createPortal(
                             <div
                                 ref={coursePortalRef}
-                                className="nav-courses-menu"
+                                className={`nav-courses-menu menu-scroll-container ${courseMenuScroll.isScrollable ? 'has-scroll-hint' : ''}`}
                                 role="menu"
                                 style={{
                                     left: coursePosition?.left ?? 0,
@@ -302,6 +298,9 @@ export default function Navbar({
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
                             >
+                                {courseMenuScroll.isScrollable && (
+                                    <MenuScrollHint canScrollDown={courseMenuScroll.canScrollDown} />
+                                )}
                                 <div className="nav-courses-title">Open Subject Outline ({courses.length})</div>
                                 {courses.map((courseName) => {
                                     const isSelected = activeTab === 'courses' && selectedCourse === courseName;
@@ -363,7 +362,7 @@ export default function Navbar({
                         <button
                             ref={settingsTriggerRef}
                             type="button"
-                            className={`nav-tab-btn ${activeTab === 'settings' || isSettingsOpen || isTaxonomyDrawerOpen ? 'active' : ''}`}
+                            className={`nav-tab-btn ${activeTab === 'settings' || isSettingsOpen ? 'active' : ''}`}
                             aria-expanded={isSettingsOpen}
                             aria-haspopup="menu"
                             onClick={(e) => {
@@ -373,7 +372,7 @@ export default function Navbar({
                             }}
                         >
                             <Settings size={14} />
-                            <span>Settings Menu</span>
+                            <span>Settings</span>
                             <ChevronDown
                                 size={13}
                                 className={`nav-chevron ${isSettingsOpen ? 'is-rotated' : ''}`}
@@ -383,7 +382,7 @@ export default function Navbar({
                         {isSettingsOpen && createPortal(
                             <div
                                 ref={settingsPortalRef}
-                                className="nav-settings-menu"
+                                className={`nav-settings-menu menu-scroll-container ${settingsMenuScroll.isScrollable ? 'has-scroll-hint' : ''}`}
                                 role="menu"
                                 style={{
                                     left: settingsPosition?.left ?? 0,
@@ -392,15 +391,21 @@ export default function Navbar({
                                 }}
                                 onPointerDown={(e) => e.stopPropagation()}
                             >
-                                <div className="nav-courses-title">Subjects &amp; Tags</div>
+                                {settingsMenuScroll.isScrollable && (
+                                    <MenuScrollHint canScrollDown={settingsMenuScroll.canScrollDown} />
+                                )}
+                                <div className="nav-courses-title">Workspace settings</div>
                                 <button
                                     type="button"
                                     role="menuitem"
-                                    className={`nav-menu-row is-primary ${isTaxonomyDrawerOpen ? 'is-selected' : ''}`}
-                                    onClick={handleOpenSubjectsAndTags}
+                                    className={`nav-menu-row is-primary ${activeTab === 'settings' ? 'is-selected' : ''}`}
+                                    onClick={() => {
+                                        setActiveTab('settings');
+                                        setIsSettingsOpen(false);
+                                    }}
                                 >
-                                    <Tags size={13} />
-                                    <span>{isTaxonomyDrawerOpen ? 'Close Subjects & Tags Drawer' : 'Subjects & Tags Drawer'}</span>
+                                    <SlidersHorizontal size={13} />
+                                    <span>Open Settings</span>
                                 </button>
 
                                 {typeof onResetDashboardFilters === 'function' && (
@@ -423,7 +428,7 @@ export default function Navbar({
                                 )}
 
                                 <div className="nav-menu-divider" />
-                                <div className="nav-courses-title">Theme &amp; Typography</div>
+                                <div className="nav-courses-title">Appearance</div>
 
                                 <button
                                     type="button"
@@ -449,7 +454,7 @@ export default function Navbar({
                                 </button>
 
                                 <div className="nav-menu-divider" />
-                                <div className="nav-courses-title">Pages</div>
+                                <div className="nav-courses-title">Pages &amp; help</div>
 
                                 <button
                                     type="button"
@@ -476,19 +481,6 @@ export default function Navbar({
                                 >
                                     <ExternalLink size={13} />
                                     <span>Open Landing Page</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    className={`nav-menu-row is-primary ${activeTab === 'settings' ? 'is-selected' : ''}`}
-                                    onClick={() => {
-                                        setIsSettingsOpen(false);
-                                        setActiveTab('settings');
-                                    }}
-                                >
-                                    <SlidersHorizontal size={13} />
-                                    <span>Open Profile &amp; Palette Page</span>
                                 </button>
 
                                 <div className="nav-menu-divider" />

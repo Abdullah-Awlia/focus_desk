@@ -17,15 +17,6 @@ export default function UniversityTaskEditor({
     onCancel,
     titleRef
 }) {
-    const subjectOptions = subjects.includes(draft.subject)
-        ? subjects
-        : [draft.subject, ...subjects];
-    const natureOptions = natures.some((nature) => nature.value === draft.badge)
-        ? natures
-        : [{ value: draft.badge, label: draft.badge }, ...natures];
-    const priorityOptions = priorities.some((priority) => priority.value === draft.priority)
-        ? priorities
-        : [{ value: draft.priority, label: draft.priority }, ...priorities];
     const dateValue = toIsoDayKey(toStartOfDay(draft.date)) || toIsoDayKey(new Date());
     const isAutoPriority = !draft.priorityLocked;
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -112,7 +103,7 @@ export default function UniversityTaskEditor({
                     <PickerMenu
                         label="Subject"
                         value={draft.subject}
-                        options={subjectOptions.map((subject) => ({ value: subject, label: subject }))}
+                        options={subjects.map((subject) => ({ value: subject, label: subject }))}
                         onChange={(subject) => setDraft((current) => ({ ...current, subject }))}
                     />
                 </div>
@@ -121,7 +112,7 @@ export default function UniversityTaskEditor({
                     <PickerMenu
                         label="Task type"
                         value={draft.badge}
-                        options={natureOptions.map((nature) => ({ value: nature.value, label: nature.label }))}
+                        options={natures.map((nature) => ({ value: nature.value, label: nature.label }))}
                         onChange={(badge) => setDraft((current) => ({ ...current, badge }))}
                     />
                 </div>
@@ -159,7 +150,7 @@ export default function UniversityTaskEditor({
                         value={isAutoPriority ? 'auto' : draft.priority}
                         options={[
                             { value: 'auto', label: `Automatic · ${selectedPriorityLabel}` },
-                            ...priorityOptions.map((priority) => ({
+                            ...priorities.map((priority) => ({
                                 value: priority.value,
                                 label: `${priority.label} · Manual`
                             }))
